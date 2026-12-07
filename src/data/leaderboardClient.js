@@ -133,10 +133,11 @@ export async function resetLeaderboard(passcode) {
 
   const resetEv = {
     type: 'reset',
-    id: `rst_${Date.now()}`,
+    id: `rst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     ts: Date.now(),
   };
 
+  // 清空本机缓存并记录本次 reset 标记，保证当前屏幕毫秒级归零
   writeLocalCache([resetEv]);
 
   if (isLocalServerMode()) {
@@ -210,6 +211,9 @@ export async function fetchLeaderboard() {
           if (envelope?.event !== 'message' || typeof envelope?.message !== 'string') return;
           const payload = JSON.parse(envelope.message);
           if (payload && (payload.type === 'submit' || payload.type === 'reset')) {
+            if (envelope.time) {
+              payload._serverTs = envelope.time * 1000;
+            }
             if (!payload.submittedAt && envelope.time) {
               payload.submittedAt = envelope.time * 1000;
             }
@@ -226,16 +230,15 @@ export async function fetchLeaderboard() {
     }
   }
 
-  // 在线时以远端事件为准，同时合并尚未同步的本机缓存；离线时回退本机缓存
+  // 在线时以远端事件顺序为准，同时合并最近 30 秒内尚未被远端索引的本机新事件（包括刚点击的 reset）
   const cached = readLocalCache();
   const merged = online ? [...remoteEvents] : [...cached];
   if (online) {
     const seen = new Set(remoteEvents.map((e) => e.id).filter(Boolean));
     cached.forEach((e) => {
       if (e?.id && !seen.has(e.id)) {
-        // 仅保留最近 20 秒内刚本地提交、远端可能尚未索引的新事件
         const ts = e.submittedAt || e.ts || 0;
-        if (Date.now() - ts < 20000) merged.push(e);
+        if (Date.now() - ts < 30000) merged.push(e);
       }
     });
   }
@@ -252,15 +255,17 @@ export async function fetchLeaderboard() {
 
 /**
  * 依据事件列表聚合排序：
- * - 忽略最新一次 reset 之前的旧成绩
+ * - 严格按服务端到达顺序忽略最新一次 reset 之前的全部历史提交（彻底免疫手机与电脑本地时钟偏差）
  * - 同姓名+同分组多次作答时保留最佳成绩（同时记录作答次数 attempts）
  * - 排序规则：得分降序 → 用时升序 → 提交时间升序
  */
 export function computeLeaderboard(events = []) {
+  let latestResetIdx = -1;
   let latestResetTs = 0;
-  events.forEach((ev) => {
+  events.forEach((ev, idx) => {
     if (ev && ev.type === 'reset') {
-      const t = Number(ev.ts || ev.submittedAt || 0);
+      latestResetIdx = idx;
+      const t = Number(ev._serverTs || ev.ts || ev.submittedAt || 0);
       if (t > latestResetTs) latestResetTs = t;
     }
   });
@@ -268,11 +273,14 @@ export function computeLeaderboard(events = []) {
   const validSubmits = [];
   const seenIds = new Set();
 
-  events.forEach((ev) => {
+  events.forEach((ev, idx) => {
     if (!ev || ev.type !== 'submit') return;
     if (!ev.name) return;
-    const ts = Number(ev.submittedAt || 0);
-    if (latestResetTs > 0 && ts <= latestResetTs) return;
+    // 在最新 reset 之前到达的事件一律清空
+    if (latestResetIdx >= 0 && idx < latestResetIdx) return;
+    // 若仅有时间戳可比（例如离线缓存），也过滤掉早于 reset 的旧记录
+    const effTs = Number(ev._serverTs || ev.submittedAt || 0);
+    if (latestResetIdx < 0 && latestResetTs > 0 && effTs <= latestResetTs) return;
     if (ev.id && seenIds.has(ev.id)) return;
     if (ev.id) seenIds.add(ev.id);
     validSubmits.push(ev);

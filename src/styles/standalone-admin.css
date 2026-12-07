@@ -437,3 +437,77 @@ html, body {
   .adm-kpis { grid-template-columns: repeat(2, 1fr); }
   .adm-podium { grid-template-columns: 1fr; }
 }
+
+/* 内置二次确认弹窗与提示条 */
+.adm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.adm-modal.open { display: flex; }
+.adm-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 5, 9, 0.78);
+  backdrop-filter: blur(6px);
+}
+.adm-modal-box {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 22px;
+  background: var(--panel);
+  border: 1px solid rgba(223, 75, 75, 0.48);
+  border-top: 2px solid var(--cinnabar-bright);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.adm-modal-box h3 {
+  font-family: var(--font-editorial);
+  font-size: 20px;
+  font-weight: 400;
+  color: #FAF6EE;
+}
+.adm-modal-box p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.adm-modal-btns {
+  margin-top: 6px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.adm-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translate(-50%, 16px);
+  z-index: 260;
+  padding: 10px 18px;
+  background: rgba(12, 18, 15, 0.96);
+  border: 1px solid rgba(70, 184, 120, 0.55);
+  color: #9CF0C0;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s, transform 0.22s;
+}
+.adm-toast.warn {
+  background: rgba(24, 14, 14, 0.96);
+  border-color: rgba(223, 75, 75, 0.65);
+  color: #FFB2B2;
+}
+.adm-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

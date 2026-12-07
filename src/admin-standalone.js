@@ -208,6 +208,22 @@ class AdminLeaderboardApp {
           </div>
         </aside>
       </main>
+
+      <!-- 内置二次确认弹窗（替代浏览器原生 prompt，杜绝被拦截导致无法清空） -->
+      <div class="adm-modal" id="adm-reset-modal" aria-hidden="true">
+        <div class="adm-modal-backdrop" data-adm-action="close-modal"></div>
+        <div class="adm-modal-box" role="dialog" aria-modal="true">
+          <div class="adm-kicker">高风险操作确认</div>
+          <h3>确认清空本场全部排行榜？</h3>
+          <p>清空后，当前榜单中的全部测试/彩排记录将立即归零，所有终端与大屏将在 3 秒内同步清空并开启新一轮计分。</p>
+          <div class="adm-modal-btns">
+            <button type="button" class="adm-btn" data-adm-action="close-modal">取消</button>
+            <button type="button" class="adm-btn danger" id="adm-confirm-reset-btn" data-adm-action="confirm-reset">确认立即清空</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-toast" id="adm-toast" aria-live="polite"></div>
     `;
   }
 
@@ -402,12 +418,14 @@ class AdminLeaderboardApp {
 
       if (act === 'refresh') {
         await this._refresh();
+        this._toast('已刷新最新实时排行榜');
       } else if (act === 'export') {
         if (this.board.rankings.length === 0) {
-          alert('当前排行榜暂无可导出的记录。');
+          this._toast('当前排行榜尚无记录可导出', true);
           return;
         }
         exportRankingsToCsv(this.board.rankings);
+        this._toast('已导出 CSV 成绩单');
       } else if (act === 'copy-url') {
         navigator.clipboard?.writeText(this.qrUrl).then(() => {
           btn.textContent = '✓ 已复制学生扫码链接';
@@ -419,17 +437,19 @@ class AdminLeaderboardApp {
         const inp = this.root.querySelector('#adm-custom-url');
         const nextUrl = (inp?.value || '').trim();
         if (!/^https?:\/\//i.test(nextUrl)) {
-          alert('请输入以 http:// 或 https:// 开头的有效地址');
+          this._toast('地址必须以 http:// 或 https:// 开头', true);
           return;
         }
         localStorage.setItem(CUSTOM_QR_KEY, nextUrl);
         this._generateQr(nextUrl);
+        this._toast('已更新扫码二维码地址');
       } else if (act === 'reset-url') {
         localStorage.removeItem(CUSTOM_QR_KEY);
         const def = getDefaultQuizUrl();
         const inp = this.root.querySelector('#adm-custom-url');
         if (inp) inp.value = def;
         this._generateQr(def);
+        this._toast('已恢复默认扫码地址');
       } else if (act === 'demo') {
         const samples = [
           { name: '林晨', group: '第一党小组', score: 100, correct: 5, durationSec: 26 },
@@ -450,17 +470,60 @@ class AdminLeaderboardApp {
         });
         btn.disabled = false;
         await this._refresh();
+        this._toast('已添加 1 条彩排测试成绩');
       } else if (act === 'reset') {
-        const code = window.prompt('清空本场全部排行榜记录（开启新一轮），请输入管理员口令（默认 1934）：', '');
-        if (code === null) return;
-        const res = await resetLeaderboard(code);
+        this._setModalOpen(true);
+      } else if (act === 'close-modal') {
+        this._setModalOpen(false);
+      } else if (act === 'confirm-reset') {
+        const confirmBtn = this.root.querySelector('#adm-confirm-reset-btn');
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = '正在清空…';
+        }
+        const res = await resetLeaderboard(ADMIN_PASSCODE);
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '确认立即清空';
+        }
+        this._setModalOpen(false);
         if (!res.ok) {
-          alert(res.error || '清空失败');
+          this._toast(`清空失败：${res.error || '网络异常，请重试'}`, true);
           return;
         }
+        // 先立即本地归零再拉取远端校验
+        this.board = {
+          ...this.board,
+          rankings: [],
+          participantCount: 0,
+          totalSubmissions: 0,
+          avgScore: 0,
+          fullScoreCount: 0,
+          fastestFullSec: null,
+          questionStats: [],
+          fetchedAt: Date.now(),
+        };
+        this._renderDashboardBody();
         await this._refresh();
+        this._toast('✓ 本场排行榜已全部清空，可开启新一轮测验');
       }
     });
+  }
+
+  _setModalOpen(open) {
+    const m = this.root.querySelector('#adm-reset-modal');
+    if (!m) return;
+    m.classList.toggle('open', open);
+    m.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+
+  _toast(msg, isWarn = false) {
+    const el = this.root.querySelector('#adm-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `adm-toast show${isWarn ? ' warn' : ''}`;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
   }
 }
 

@@ -2056,6 +2056,78 @@ body.instant-jump .archive-drawer {
   .qz-podium { grid-template-columns: 1fr; }
 }
 
+.qz-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.qz-modal.open { display: flex; }
+.qz-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 5, 9, 0.78);
+  backdrop-filter: blur(6px);
+}
+.qz-modal-box {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 22px;
+  background: #0D1119;
+  border: 1px solid rgba(223, 75, 75, 0.5);
+  border-top: 2px solid var(--cinnabar-bright);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.qz-modal-box h3 {
+  font-family: var(--font-editorial);
+  font-size: 20px;
+  font-weight: 400;
+  color: #FAF6EE;
+}
+.qz-modal-box p { font-size: 13px; line-height: 1.65; color: var(--muted); }
+.qz-modal-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background: #07090D;
+  border: 1px solid rgba(198, 169, 114, 0.36);
+  color: #FAF6EE;
+  font-size: 14px;
+  outline: none;
+}
+.qz-modal-err { font-size: 12px; color: #FF9494; min-height: 16px; }
+.qz-modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+
+.qz-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translate(-50%, 16px);
+  z-index: 260;
+  padding: 10px 18px;
+  background: rgba(12, 18, 15, 0.96);
+  border: 1px solid rgba(70, 184, 120, 0.55);
+  color: #9CF0C0;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s, transform 0.22s;
+}
+.qz-toast.warn {
+  background: rgba(24, 14, 14, 0.96);
+  border-color: rgba(223, 75, 75, 0.65);
+  color: #FFB2B2;
+}
+.qz-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
 /* 响应式：平板与手机扫码极速适配 */
 @media (max-width: 1024px) {
   .ex-grid { grid-template-columns: repeat(2, 1fr); }

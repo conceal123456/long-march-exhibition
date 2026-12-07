@@ -146,6 +146,26 @@ def main():
             assert admin_check["qstats"] >= 1, "Question diagnostics empty"
             assert not admin_check["overflowX"], "Admin horizontal overflow"
             apage.screenshot(path=str(OUT_DIR / "v4_04_admin_desktop.png"))
+
+            # Verify in-page reset modal actually clears leaderboard to 0 rows!
+            apage.click("[data-adm-action='reset']")
+            apage.wait_for_selector("#adm-reset-modal.open")
+            apage.click("#adm-confirm-reset-btn")
+            apage.wait_for_timeout(700)
+            after_reset_rows = apage.locator(".adm-table tbody tr").count()
+            print("Admin rows after UI reset:", after_reset_rows)
+            assert after_reset_rows == 0, f"Expected 0 rows after reset, got {after_reset_rows}"
+
+            # Reload admin page to confirm persistence of reset!
+            apage.reload(wait_until="networkidle")
+            apage.wait_for_timeout(500)
+            after_reload_rows = apage.locator(".adm-table tbody tr").count()
+            print("Admin rows after reload:", after_reload_rows)
+            assert after_reload_rows == 0, f"Reset did not persist after reload: {after_reload_rows}"
+
+            # Add 1 fresh demo entry so Act 3 embedded leaderboard check verifies live data
+            apage.click("[data-adm-action='demo']")
+            apage.wait_for_selector(".adm-table tbody tr")
             actx.close()
 
             # ---- 3. Main Exhibition -> Act 3 Embedded Admin Leaderboard (1920x1080) ----
@@ -170,7 +190,7 @@ def main():
                 overflowX: document.documentElement.scrollWidth > window.innerWidth + 2,
             })""")
             print("Embedded Act 3 leaderboard check:", emb_check)
-            assert emb_check["rows"] == 2, f"Expected 2 rows in Act 3 leaderboard: {emb_check}"
+            assert emb_check["rows"] == 1, f"Expected 1 post-reset row in Act 3 leaderboard: {emb_check}"
             assert emb_check["qrSrc"], "Act 3 QR failed"
             assert emb_check["qrUrl"].endswith("/quiz.html"), f"Act 3 QR URL wrong: {emb_check['qrUrl']}"
             assert not emb_check["overflowX"], "Act 3 horizontal overflow"

@@ -425,6 +425,24 @@ export class QuizTheater {
           </div>
         </aside>
       </div>
+
+      <!-- 内置清空排行榜确认弹窗（替代浏览器原生 prompt，防止被拦截） -->
+      <div class="qz-modal" id="qz-reset-modal" aria-hidden="true">
+        <div class="qz-modal-backdrop" data-qz-action="close-modal"></div>
+        <div class="qz-modal-box" role="dialog" aria-modal="true">
+          <div class="qz-kicker">管理员操作确认</div>
+          <h3>确认清空本场全部排行榜？</h3>
+          <p>请输入管理员口令（默认 1934）并确认。清空后所有大屏与手机端实时排名将在 3 秒内归零。</p>
+          <input id="qz-reset-pass" class="qz-modal-input" type="password" value="1934" placeholder="管理员口令（默认 1934）" />
+          <div class="qz-modal-err" id="qz-reset-err"></div>
+          <div class="qz-modal-btns">
+            <button type="button" class="qz-mini-btn" data-qz-action="close-modal">取消</button>
+            <button type="button" class="qz-mini-btn danger" id="qz-confirm-reset-btn" data-qz-action="confirm-reset">确认立即清空</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="qz-toast" id="qz-toast" aria-live="polite"></div>
     `;
 
     this._bindEvents();
@@ -504,12 +522,14 @@ export class QuizTheater {
         this._initQr();
       } else if (act === 'lb-refresh') {
         await this._refreshBoard();
+        this._toast('已刷新最新实时排行榜');
       } else if (act === 'lb-export') {
         if (this.board.rankings.length === 0) {
-          alert('当前排行榜尚无记录可导出。');
+          this._toast('当前排行榜尚无记录可导出', true);
           return;
         }
         exportRankingsToCsv(this.board.rankings);
+        this._toast('已导出 CSV 成绩单');
       } else if (act === 'lb-demo') {
         const samples = [
           { name: '林晨', group: '第一党小组', score: 100, correct: 5, durationSec: 25 },
@@ -530,16 +550,62 @@ export class QuizTheater {
         });
         actBtn.disabled = false;
         await this._refreshBoard();
+        this._toast('已添加 1 条彩排模拟记录');
       } else if (act === 'lb-reset') {
-        const code = window.prompt('清空本场全部排行榜记录（开启新一轮），请输入管理员口令（默认 1934）：', '');
-        if (code === null) return;
+        this._setResetModal(true);
+      } else if (act === 'close-modal') {
+        this._setResetModal(false);
+      } else if (act === 'confirm-reset') {
+        const passInp = this.root.querySelector('#qz-reset-pass');
+        const errEl = this.root.querySelector('#qz-reset-err');
+        const confirmBtn = this.root.querySelector('#qz-confirm-reset-btn');
+        const code = (passInp?.value || '').trim();
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = '正在清空…';
+        }
         const res = await resetLeaderboard(code);
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '确认立即清空';
+        }
         if (!res.ok) {
-          alert(res.error || '清空失败');
+          if (errEl) errEl.textContent = res.error || '清空失败，请检查口令或网络';
           return;
         }
+        if (errEl) errEl.textContent = '';
+        this._setResetModal(false);
+        this.board = {
+          ...this.board,
+          rankings: [],
+          participantCount: 0,
+          totalSubmissions: 0,
+          avgScore: 0,
+          fullScoreCount: 0,
+          fastestFullSec: null,
+          questionStats: [],
+          fetchedAt: Date.now(),
+        };
+        this._renderLeaderboardOnly();
         await this._refreshBoard();
+        this._toast('✓ 本场排行榜已清空，可开启新一轮测验');
       }
     });
+  }
+
+  _setResetModal(open) {
+    const m = this.root.querySelector('#qz-reset-modal');
+    if (!m) return;
+    m.classList.toggle('open', open);
+    m.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+
+  _toast(msg, isWarn = false) {
+    const el = this.root.querySelector('#qz-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `qz-toast show${isWarn ? ' warn' : ''}`;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
   }
 }
