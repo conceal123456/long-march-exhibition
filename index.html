@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050608'/%3E%3Cpolygon points='16,4 19.5,12.5 28.5,13.2 21.6,19.1 23.7,28 16,23.2 8.3,28 10.4,19.1 3.5,13.2 12.5,12.5' fill='%23C83232'/%3E%3C/svg%3E" />
+  <title>铁血长征 · 实物数字展馆与 3D 战史交互纪录片 (1934–1936)</title>
+</head>
+<body class="view-exhibition">
+  <!-- ======================================================================
+       幕一 · 静态数字实物展厅（食 · 衣 · 械 馆藏实拍文物 + 放映与扫码入口）
+       ====================================================================== -->
+  <div id="exhibition-hall" class="exhibition-hall active" aria-label="铁血长征静态实物数字展厅"></div>
+
+  <!-- ======================================================================
+       幕二 · 2.39:1 宽银幕交互纪录片舞台（严格四层隔离：L1 3D / L2 油画 / L3 安全区 / L4 黑边字幕）
+       ====================================================================== -->
+  <div id="cinema-app" class="cinema-app" aria-hidden="true">
+    <!-- L1 · WebGL 3D 博物馆青铜岩雕战史沙盘层 (z-index: 10) -->
+    <div id="cinema-canvas" class="stage-l1" aria-label="铁血长征 3D 战史沙盘舞台">
+      <div class="sandtable-vignette" aria-hidden="true"></div>
+    </div>
+    <div id="callout-layer" class="stage-l1-callouts" aria-hidden="true"></div>
+
+    <!-- L2 · 电影实景油画画幅层 (z-index: 20) -->
+    <div id="cinema-painting-layer" class="stage-l2" aria-hidden="true">
+      <img id="painting-img-a" class="painting-img" alt="" decoding="async" />
+      <img id="painting-img-b" class="painting-img painting-img-b" alt="" decoding="async" />
+      <div class="painting-vignette" aria-hidden="true"></div>
+    </div>
+
+    <!-- L3 · 战术信息与统一暗金玻璃剧场卡片层 (z-index: 30) -->
+    <div id="film-title-card" class="film-title-card" aria-live="polite">
+      <div id="ftc-date" class="ftc-date">壹 · 1934.10 · 赣南于都</div>
+      <h2 id="ftc-title" class="ftc-title">于都夜渡</h2>
+      <div class="ftc-rule"></div>
+      <p id="ftc-caption" class="ftc-caption">火把映亮秋夜河面，八万六千名年轻战士告别红都，踏向未知山河</p>
+    </div>
+
+    <div id="visual-theater-root" class="visual-theater-root" aria-live="polite"></div>
+
+    <!-- L4 · 电影黑边、字幕、底栏控制与历史档案抽屉 (z-index: 100+) -->
+    <header class="letterbox-top">
+      <div class="lb-top-left">
+        <button id="btn-back-exhibition" class="lb-back-btn" type="button" title="返回实物数字展厅">← 实物展厅</button>
+        <div class="lb-brand">
+          <span class="lb-seal"></span>
+          <span>铁血长征 · 一九三四 — 一九三六</span>
+        </div>
+      </div>
+      <div id="pause-badge" class="pause-badge">已暂停 · 按空格键继续放映</div>
+      <div id="lb-chapter-indicator" class="lb-chapter-indicator">
+        <span>壹</span>于都夜渡 · 1934.10
+      </div>
+    </header>
+
+    <!-- 院线片头幕布（仅在 ?mode=opening 预览或重回片头时使用） -->
+    <section id="title-curtain" class="title-curtain hidden" aria-label="数字纪录片开场">
+      <div class="curtain-era">入党积极分子专题交互纪录片 · 一九三四 — 一九三六</div>
+      <div class="curtain-rule"></div>
+      <h1 class="curtain-title">铁血长征</h1>
+      <p class="curtain-subtitle">真实中国地理高程沙盘 · 战史制图与历史影像纪实</p>
+
+      <div class="curtain-plaque" aria-label="核心历史纪实铭牌">
+        <div class="cp-item"><span class="cp-val">744</span><span class="cp-lbl">昼夜转战</span></div>
+        <span class="cp-sep"></span>
+        <div class="cp-item"><span class="cp-val">25,000</span><span class="cp-lbl">里长征行程</span></div>
+        <span class="cp-sep"></span>
+        <div class="cp-item"><span class="cp-val">11</span><span class="cp-lbl">纵横省区</span></div>
+        <span class="cp-sep"></span>
+        <div class="cp-item"><span class="cp-val">4,114<small>m</small></span><span class="cp-lbl">翻越夹金山垭口</span></div>
+      </div>
+
+      <div class="curtain-actions">
+        <button id="btn-play-film" class="btn-play-film" type="button"><span>开启放映</span></button>
+        <button id="btn-explore-entry" class="btn-explore-entry" type="button">查阅历史档案</button>
+      </div>
+    </section>
+
+    <div id="subtitle-scrim" class="subtitle-scrim" aria-hidden="true"></div>
+    <div id="subtitle-wrap" class="subtitle-wrap">
+      <span id="subtitle-text" class="subtitle-text"></span>
+    </div>
+
+    <div id="film-scrubber" class="film-scrubber" title="点击跳转放映进度">
+      <div id="film-scrubber-fill" class="film-scrubber-fill"></div>
+    </div>
+
+    <footer class="letterbox-bottom">
+      <nav id="lb-chapters" class="lb-chapters" aria-label="章节切换"></nav>
+
+      <div class="control-capsule" role="toolbar" aria-label="放映控制">
+        <button id="btn-prev-ch" class="cap-btn" type="button" title="上一章 [←]">⏮</button>
+        <button id="btn-toggle-play" class="cap-btn accent" type="button" title="播放/暂停 [Space]">▶ 播放</button>
+        <button id="btn-next-ch" class="cap-btn" type="button" title="下一章 [→]">⏭</button>
+        <span class="cap-sep"></span>
+        <button id="btn-mute" class="cap-btn" type="button" title="静音开关 [M]">🔊 音效</button>
+        <button id="btn-archive" class="cap-btn" type="button" title="查阅历史档案 [D]">✦ 档案</button>
+        <button id="btn-open-quiz" class="cap-btn" type="button" title="随堂扫码测验 [Q]">📝 答题</button>
+        <button id="btn-fullscreen" class="cap-btn" type="button" title="全屏影院模式 [F]">⛶</button>
+      </div>
+    </footer>
+
+    <!-- 按需滑出的玻璃态「历史档案」抽屉 -->
+    <aside id="archive-drawer" class="archive-drawer" aria-label="历史档案与敌我态势对比">
+      <div class="ad-header">
+        <div>
+          <div id="ad-kicker" class="ad-kicker">壹 · 1934.10</div>
+          <h2 id="ad-title" class="ad-title">瑞金出发</h2>
+        </div>
+        <button id="btn-close-archive" class="ad-close" type="button">收起</button>
+      </div>
+
+      <div class="ad-body">
+        <button id="btn-free-terrain" class="ad-sandbox-btn" type="button">
+          切换至 3D 真实 DEM 中国山河全景（自由旋转）
+        </button>
+
+        <div class="ad-section-label">敌我态势对比</div>
+        <div class="ad-vs-card">
+          <div class="ad-vs-head">
+            <span class="ad-vs-sub">兵力悬殊</span>
+            <span id="ad-ratio" class="ad-vs-ratio">兵力对比 1 : 5.8</span>
+          </div>
+          <div class="ad-bars">
+            <div id="ad-bar-red" class="ad-bar-red" style="width:16%;"></div>
+            <div id="ad-bar-blue" class="ad-bar-blue" style="width:84%;"></div>
+          </div>
+          <div class="ad-vs-nums">
+            <span id="ad-red-num" class="ad-num-red"></span>
+            <span id="ad-blue-num" class="ad-num-blue"></span>
+          </div>
+          <div id="ad-equip-red" class="ad-compare-row red"></div>
+          <div id="ad-equip-blue" class="ad-compare-row blue"></div>
+          <div id="ad-supply-red" class="ad-compare-row red"></div>
+          <div id="ad-supply-blue" class="ad-compare-row blue"></div>
+        </div>
+
+        <div class="ad-section-label">海拔与兵力曲线</div>
+        <div>
+          <div class="ad-chart-tabs">
+            <button id="ad-tab-elev" class="ad-chart-tab active" type="button">海拔剖面 (210m→4114m)</button>
+            <button id="ad-tab-troops" class="ad-chart-tab" type="button">红军兵力变化 (8.6万→7万)</button>
+          </div>
+          <div class="ad-chart-box">
+            <svg id="archive-dual-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </div>
+
+        <div class="ad-section-label">历史背景与战地日记</div>
+        <p id="ad-summary" class="ad-summary"></p>
+        <div class="ad-diary">
+          <div id="ad-diary"></div>
+          <div id="ad-diary-src" class="ad-diary-src"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ======================================================================
+       幕三 · 党史知识随机 5 题随堂测验 + 教室大屏扫码互动页 (?mode=quiz)
+       ====================================================================== -->
+  <div id="quiz-stage" class="quiz-stage" aria-hidden="true" aria-label="长征党史随堂测验"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
