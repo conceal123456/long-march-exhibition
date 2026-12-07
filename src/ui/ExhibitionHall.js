@@ -3,14 +3,33 @@ import demBackdrop from '../assets/dem_albedo_hillshade.jpg';
 import { EXHIBITION_SECTIONS } from '../data/exhibitionData.js';
 
 export const PUBLIC_HOST_BASE = 'https://conceal123456.github.io/long-march-exhibition/';
+export const CUSTOM_QR_STORAGE_KEY = 'lm1934_custom_quiz_url_v3';
 
-/** 计算扫码答题直达 URL（线上自动使用当前域名，本地 file:// 离线打开时自动指向 GitHub Pages 托管地址） */
+/** 计算独立轻量学生扫码答题页 URL（仅 ~25KB，无其它路由；支持自定义局域网覆盖） */
 export function getQuizShareUrl() {
-  if (typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol) && !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname)) {
-    const clean = `${window.location.origin}${window.location.pathname}`;
-    return `${clean}?mode=quiz`;
+  if (typeof window !== 'undefined') {
+    try {
+      const custom = (localStorage.getItem(CUSTOM_QR_STORAGE_KEY) || '').trim();
+      if (/^https?:\/\//i.test(custom)) return custom;
+    } catch {
+      // ignore
+    }
+    if (
+      /^https?:/i.test(window.location.protocol) &&
+      !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname)
+    ) {
+      return new URL('./quiz.html', window.location.href).href;
+    }
   }
-  return `${PUBLIC_HOST_BASE}?mode=quiz`;
+  return `${PUBLIC_HOST_BASE}quiz.html`;
+}
+
+/** 计算独立管理员端排名后台 URL */
+export function getAdminShareUrl() {
+  if (typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol)) {
+    return new URL('./admin.html?key=1934', window.location.href).href;
+  }
+  return `${PUBLIC_HOST_BASE}admin.html?key=1934`;
 }
 
 /**
@@ -143,11 +162,11 @@ export class ExhibitionHall {
                 <img id="ex-hub-qr" alt="扫码参与长征党史随堂测验二维码" />
               </div>
               <div class="ex-hub-quiz-info">
-                <div class="ex-hub-kicker">互动验收 · 手机扫码答题</div>
-                <h3>长征党史随堂测验</h3>
-                <p>从 20 道核准长征党史题库中每次随机抽取 5 题，支持手机扫码即刻作答并查看详尽史料解析。</p>
+                <div class="ex-hub-kicker">互动验收 · 极速独立扫码页 + 实时排行</div>
+                <h3>长征党史随堂测验与实时排名</h3>
+                <p>手机扫码直达极速独立答题页（gzip 仅约 14KB，仅显示答题界面，无其它路由），随机抽 5 题提交后自动计入课堂大屏实时排行榜。</p>
                 <div class="ex-qr-url" title="${quizUrl}">${quizUrl}</div>
-                <button type="button" class="ex-btn-ghost lg" data-action="quiz">📝 在当前屏幕开始随机 5 题</button>
+                <button type="button" class="ex-btn-ghost lg" data-action="quiz">🏆 打开随堂测验与管理员实时排名</button>
               </div>
             </div>
           </section>

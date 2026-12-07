@@ -1645,7 +1645,8 @@ body.instant-jump .archive-drawer {
   letter-spacing: 0.18em;
   color: var(--brass-light);
 }
-.qz-top-actions { display: flex; gap: 10px; }
+.qz-top-actions { display: flex; gap: 10px; align-items: center; }
+.qz-top-actions a { text-decoration: none; display: inline-flex; align-items: center; }
 
 .qz-layout {
   max-width: 1220px;
@@ -1854,6 +1855,205 @@ body.instant-jump .archive-drawer {
   font-size: 10.5px;
   color: var(--brass-light);
   word-break: break-all;
+}
+.qz-side-btns {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 幕三大屏管理员实时排行榜样式 */
+.qz-mode-tabs {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.qz-mode-tab {
+  padding: 8px 16px;
+  background: rgba(16, 20, 28, 0.88);
+  border: 1px solid rgba(198, 169, 114, 0.28);
+  color: var(--muted);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.qz-mode-tab.active {
+  background: linear-gradient(135deg, rgba(184, 41, 47, 0.28), rgba(198, 169, 114, 0.16));
+  border-color: var(--brass-light);
+  color: #FAF6EE;
+}
+.qz-lb-status-bar {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qz-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  font-size: 12px;
+  background: rgba(70, 184, 120, 0.12);
+  border: 1px solid rgba(70, 184, 120, 0.36);
+  color: #88E5B0;
+}
+.qz-live-pill.offline {
+  background: rgba(245, 195, 122, 0.12);
+  border-color: rgba(245, 195, 122, 0.4);
+  color: #F5C37A;
+}
+.qz-live-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+.qz-lb-ctrl {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.qz-mini-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+  background: rgba(198, 169, 114, 0.1);
+  border: 1px solid rgba(198, 169, 114, 0.34);
+  color: var(--brass-light);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.qz-mini-btn:hover { background: rgba(198, 169, 114, 0.2); }
+.qz-mini-btn.danger {
+  background: rgba(223, 75, 75, 0.14);
+  border-color: rgba(223, 75, 75, 0.45);
+  color: #FFA5A5;
+}
+.qz-kpi-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.qz-kpi {
+  padding: 12px 14px;
+  background: rgba(11, 14, 20, 0.92);
+  border: 1px solid rgba(198, 169, 114, 0.22);
+  border-top: 2px solid var(--brass);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.qz-kpi span { font-size: 11.5px; color: var(--muted); }
+.qz-kpi strong { font-family: var(--font-num); font-size: 24px; color: #FAF6EE; }
+
+.qz-podium {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.qz-pod {
+  padding: 14px 15px;
+  background: rgba(12, 16, 23, 0.94);
+  border: 1px solid rgba(198, 169, 114, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.qz-pod.r1 { border-top: 2.5px solid #F1C96B; }
+.qz-pod.r2 { border-top: 2.5px solid #CFD6E0; }
+.qz-pod.r3 { border-top: 2.5px solid #D4956A; }
+.qz-pod-rank { font-family: var(--font-editorial); font-size: 11.5px; letter-spacing: 0.12em; color: var(--brass-light); }
+.qz-pod.r1 .qz-pod-rank { color: #F1C96B; }
+.qz-pod.r2 .qz-pod-rank { color: #CFD6E0; }
+.qz-pod.r3 .qz-pod-rank { color: #D4956A; }
+.qz-pod-name { font-family: var(--font-editorial); font-size: 18px; color: #FAF6EE; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-pod-name.muted { color: var(--dim); }
+.qz-pod-meta { font-size: 11.5px; color: var(--muted); }
+.qz-pod-score { font-family: var(--font-num); font-size: 20px; color: var(--brass-light); }
+.qz-pod-score span { font-size: 11.5px; color: var(--muted); margin-left: 4px; }
+
+.qz-lb-panel {
+  margin-top: 14px;
+  background: rgba(11, 14, 20, 0.92);
+  border: 1px solid rgba(198, 169, 114, 0.24);
+  padding: 12px 14px;
+}
+.qz-lb-empty {
+  padding: 28px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.qz-lb-table-wrap { overflow-x: auto; }
+.qz-lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.qz-lb-table th {
+  text-align: left;
+  padding: 8px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--brass-light);
+  border-bottom: 1px solid rgba(198, 169, 114, 0.25);
+  white-space: nowrap;
+}
+.qz-lb-table td {
+  padding: 9px;
+  border-bottom: 1px solid rgba(198, 169, 114, 0.1);
+  color: rgba(245, 240, 230, 0.92);
+  white-space: nowrap;
+}
+.qz-rank-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  border: 1px solid rgba(198, 169, 114, 0.3);
+  color: var(--brass-light);
+}
+.qz-rank-num.r1 { border-color: #F1C96B; color: #F1C96B; background: rgba(241, 201, 107, 0.18); }
+.qz-rank-num.r2 { border-color: #CFD6E0; color: #CFD6E0; background: rgba(207, 214, 224, 0.15); }
+.qz-rank-num.r3 { border-color: #D4956A; color: #D4956A; background: rgba(212, 149, 106, 0.18); }
+.qz-rank-score { font-family: var(--font-num); color: var(--brass-light); }
+.qz-rank-score.perfect { color: #7EE2A8; }
+.qz-rank-time { color: var(--muted); font-family: var(--font-num); font-size: 12px; }
+
+.qz-weak-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: rgba(11, 14, 20, 0.9);
+  border: 1px solid rgba(198, 169, 114, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.qz-weak-head {
+  font-family: var(--font-editorial);
+  font-size: 13.5px;
+  color: var(--brass-light);
+  letter-spacing: 0.08em;
+}
+.qz-weak-item { display: flex; flex-direction: column; gap: 4px; }
+.qz-weak-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: rgba(245, 240, 230, 0.88); }
+.qz-weak-row b { font-family: var(--font-num); color: var(--brass-light); flex-shrink: 0; }
+.qz-weak-bar { height: 4px; background: rgba(255, 255, 255, 0.08); }
+.qz-weak-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cinnabar-bright), #46B878); }
+
+@media (max-width: 720px) {
+  .qz-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .qz-podium { grid-template-columns: 1fr; }
 }
 
 /* 响应式：平板与手机扫码极速适配 */

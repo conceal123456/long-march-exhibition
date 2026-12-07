@@ -593,6 +593,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const qDrawer = params.get('drawer') === '1';
 
   if (qMode === 'quiz' || window.location.hash === '#quiz') {
+    // 线上访问旧 ?mode=quiz 链接时自动跳转至严格隔离的 25KB 独立答题页 quiz.html
+    if (/^https?:/i.test(window.location.protocol) && !params.get('stay')) {
+      const room = params.get('room');
+      const target = new URL('./quiz.html', window.location.href);
+      if (room) target.searchParams.set('room', room);
+      window.location.replace(target.href);
+      return;
+    }
     enterQuizView();
   } else if (qMode === 'opening') {
     document.body.classList.add('instant-jump');

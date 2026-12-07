@@ -5,3 +5,4 @@ Thumbs.db
 __pycache__/
 src/assets/videos/
 红军长征交互式数字展馆_单文件离线版.html
+*.db
