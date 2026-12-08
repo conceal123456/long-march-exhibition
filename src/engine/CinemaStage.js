@@ -68,6 +68,8 @@ export class CinemaStage {
     this.activeCallouts = [];
     this.hasRightPanel = false;
     this.l1RenderActive = true;
+    this.autoOrbitEnabled = true;
+    this.calloutsVisible = true;
 
     this._initRenderer();
     this._initStudioLighting();
@@ -449,6 +451,30 @@ export class CinemaStage {
     }
   }
 
+  setSandboxOptions({ autoOrbit, showCallouts, elevationScale, layers } = {}) {
+    if (typeof autoOrbit === 'boolean') this.autoOrbitEnabled = autoOrbit;
+    if (typeof showCallouts === 'boolean') {
+      this.calloutsVisible = showCallouts;
+      this.calloutLayer.style.display = showCallouts ? '' : 'none';
+    }
+    if (typeof elevationScale === 'number') {
+      this.sandtable.setElevationScale(elevationScale);
+    }
+    if (layers) {
+      this.sandtable.setLayerVisibility(layers);
+    }
+  }
+
+  resetSandboxOverview(immediate = false) {
+    this.mode = 'terrain';
+    this.hasRightPanel = true;
+    this._setL1Visible(true);
+    this.controls.enabled = true;
+    this.scene.fog.density = 0.0015;
+    this._setCallouts('overview');
+    this._flyCamera({ x: 16, y: 92, z: 132 }, { x: 0, y: 2.5, z: 2 }, 1.35, 'power3.inOut', immediate);
+  }
+
   /**
    * 切入 L2 纯电影油画画幅时，严格隐藏并冻结 L1 WebGL 3D 沙盘渲染，杜绝边角穿帮
    */
@@ -469,7 +495,7 @@ export class CinemaStage {
       const elapsed = this.clock.getElapsedTime();
 
       if (this.mode === 'intro') {
-        if (!this.userDragging) {
+        if (!this.userDragging && this.autoOrbitEnabled) {
           const a = 0.26 + elapsed * 0.07;
           this.camera.position.x = -2 + Math.sin(a) * 168;
           this.camera.position.z = 2 + Math.cos(a) * 164;
@@ -479,7 +505,7 @@ export class CinemaStage {
         this.controls.update();
         this.sandtable.update(elapsed);
       } else if (this.mode === 'terrain') {
-        if (!this.userDragging) {
+        if (!this.userDragging && this.autoOrbitEnabled) {
           const t = this.controls.target;
           const dx = this.camera.position.x - t.x;
           const dz = this.camera.position.z - t.z;
@@ -489,7 +515,7 @@ export class CinemaStage {
         }
         this.controls.update();
         this.sandtable.update(elapsed);
-        this._updateCallouts();
+        if (this.calloutsVisible) this._updateCallouts();
       }
 
       this.renderer.render(this.scene, this.camera);

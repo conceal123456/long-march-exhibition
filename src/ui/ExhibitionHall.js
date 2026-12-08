@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
-import demBackdrop from '../assets/dem_albedo_hillshade.jpg';
+import heroPanorama from '../assets/panoramas/pano_jiajin.jpg';
 import { EXHIBITION_SECTIONS } from '../data/exhibitionData.js';
+import { PANORAMA_SCENES } from '../data/panoramaData.js';
 
 export const PUBLIC_HOST_BASE = 'https://conceal123456.github.io/long-march-exhibition/';
 export const CUSTOM_QR_STORAGE_KEY = 'lm1934_custom_quiz_url_v3';
@@ -36,10 +37,12 @@ export function getAdminShareUrl() {
  * 静态数字实物展厅（片前序厅 + 食/衣/械真实博物馆文物展柜 + 文物放大灯箱 + 纪录片/扫码答题双入口）
  */
 export class ExhibitionHall {
-  constructor(rootEl, { onLaunchCinema, onOpenQuiz }) {
+  constructor(rootEl, { onLaunchCinema, onOpenQuiz, onOpenVr, onOpenSandbox }) {
     this.root = rootEl;
     this.onLaunchCinema = onLaunchCinema;
     this.onOpenQuiz = onOpenQuiz;
+    this.onOpenVr = onOpenVr;
+    this.onOpenSandbox = onOpenSandbox;
     this.itemMap = new Map();
     EXHIBITION_SECTIONS.forEach((sec) => sec.items.forEach((it) => this.itemMap.set(it.id, { sec, it })));
 
@@ -97,27 +100,30 @@ export class ExhibitionHall {
         </div>
         <nav class="ex-nav-links" aria-label="展厅分区导航">
           <a href="#ex-hero">序厅</a>
+          <a href="#ex-vr-strip">360° 实景</a>
           <a href="#sec-food">食 · 给养</a>
           <a href="#sec-cloth">衣 · 草鞋</a>
           <a href="#sec-weapon">械 · 武装</a>
           <a href="#ex-hub">纪录片与测验</a>
         </nav>
         <div class="ex-nav-actions">
+          <button type="button" class="ex-btn-ghost" data-action="vr">🌐 360° VR</button>
+          <button type="button" class="ex-btn-ghost" data-action="sandbox">🗺 3D 沙盘</button>
           <button type="button" class="ex-btn-ghost" data-action="quiz">📝 随堂测验</button>
           <button type="button" class="ex-btn-primary" data-action="cinema">▶ 放映 3D 纪录片</button>
         </div>
       </header>
 
       <main class="ex-main">
-        <!-- 序厅 Hero -->
+        <!-- 序厅 Hero（夹金山 360° 实景全景缓移底图 + 四大沉浸模式直达） -->
         <section id="ex-hero" class="ex-hero">
-          <div class="ex-hero-bg" style="background-image:url('${demBackdrop}')"></div>
+          <div class="ex-hero-bg ex-hero-pan" style="background-image:url('${heroPanorama}')"></div>
           <div class="ex-hero-overlay"></div>
           <div class="ex-hero-inner">
             <div class="ex-hero-kicker">入党积极分子专题数字展馆 · 一九三四 — 一九三六</div>
             <div class="ex-hero-rule"></div>
             <h1 class="ex-hero-title">铁血长征</h1>
-            <p class="ex-hero-sub">从一截吃剩的牛皮带、一双磨穿的草鞋、一支老旧步枪出发，走进二万五千里的真实温度与生死抉择</p>
+            <p class="ex-hero-sub">从一截吃剩的牛皮带、一双磨穿的草鞋出发，步入 360° VR 历史现场与真实高程 3D 战史沙盘，亲历二万五千里的生死抉择</p>
 
             <div class="ex-hero-metrics">
               <div><strong>744</strong><span>昼夜转战</span></div>
@@ -131,21 +137,51 @@ export class ExhibitionHall {
 
             <div class="ex-hero-cta">
               <button type="button" class="ex-cta-film" data-action="cinema">
-                <span>▶ 开启 3D 战史交互纪录片放映</span>
+                <span>▶ 放映 3D 战史交互纪录片</span>
                 <small>6 幕真实 DEM 沙盘与历史画幅轮换 · 含配音字幕</small>
               </button>
-              <button type="button" class="ex-cta-quiz" data-action="quiz">
-                <span>📝 党史随堂测验（随机 5 题）</span>
-                <small>支持大屏作答与手机扫码参与</small>
+              <button type="button" class="ex-cta-vr" data-action="vr">
+                <span>🌐 进入 360° VR 实景沉浸漫游</span>
+                <small>泸定桥 · 夹金山 · 松潘草地 · 会宁 4 境自由环视</small>
+              </button>
+              <button type="button" class="ex-cta-sandbox" data-action="sandbox">
+                <span>🗺 3D 高程沙盘交互推演台</span>
+                <small>744 昼夜滑块推演 · 战术图层开关 · 立体高程调节</small>
               </button>
             </div>
 
-            <a href="#sec-food" class="ex-scroll-hint">向下先参观「食 · 衣 · 械」真实馆藏文物展厅 ↓</a>
+            <a href="#ex-vr-strip" class="ex-scroll-hint">向下探索「360° 实景直通画廊」与「食 · 衣 · 械」真实馆藏文物 ↓</a>
           </div>
         </section>
 
-        <!-- 三大真实文物展陈区：食 · 衣 · 械 -->
+        <!-- 360° VR 四境实景直通画廊 -->
         <div class="ex-container">
+          <section id="ex-vr-strip" class="ex-vr-section">
+            <div class="ex-sec-head">
+              <div class="ex-sec-code">IMMERSIVE 360° VR // 第一人称历史现场</div>
+              <h2 class="ex-sec-title">四境 360° 实景沉浸漫游</h2>
+              <p class="ex-sec-lead">点击任意实景卡片即刻步入 360° 球面全景现场——可鼠标拖拽转身环视、滚轮拉近特写，点击空间发光热点查看史料考据。</p>
+            </div>
+            <div class="ex-vr-grid">
+              ${PANORAMA_SCENES.map(
+                (sc, idx) => `
+                <article class="ex-vr-card" data-vr-jump="${idx}" tabindex="0" role="button" aria-label="进入 360度实景：${sc.name}">
+                  <div class="ex-vr-media" style="background-image:url('${sc.texture}')">
+                    <span class="ex-vr-badge">360° VR</span>
+                    <span class="ex-vr-alt">${sc.altitude}</span>
+                  </div>
+                  <div class="ex-vr-body">
+                    <div class="ex-vr-meta">${sc.num} · ${sc.date} · ${sc.location}</div>
+                    <h3>${sc.name}</h3>
+                    <p>${sc.poemTitle}</p>
+                    <span class="ex-vr-enter">进入 360° 全景环视 →</span>
+                  </div>
+                </article>
+              `
+              ).join('')}
+            </div>
+          </section>
+
           ${sectionsHtml}
 
           <!-- 展厅收束中枢：进入纪录片放映 + 扫码答题二维码 -->
@@ -240,11 +276,19 @@ export class ExhibitionHall {
 
   _bindEvents() {
     this.root.addEventListener('click', (e) => {
+      const vrCard = e.target.closest('[data-vr-jump]');
+      if (vrCard) {
+        this.onOpenVr?.(Number(vrCard.dataset.vrJump) || 0);
+        return;
+      }
+
       const actionBtn = e.target.closest('[data-action]');
       if (actionBtn) {
         const act = actionBtn.dataset.action;
         if (act === 'cinema') this.onLaunchCinema?.();
         else if (act === 'quiz') this.onOpenQuiz?.();
+        else if (act === 'vr') this.onOpenVr?.(0);
+        else if (act === 'sandbox') this.onOpenSandbox?.();
         return;
       }
 

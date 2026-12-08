@@ -39,6 +39,9 @@
 
     <div id="visual-theater-root" class="visual-theater-root" aria-live="polite"></div>
 
+    <!-- 3D 高程沙盘交互推演工作台覆盖层（仅在 sandbox 模式下激活，与 L1 WebGL 沙盘共享舞台） -->
+    <div id="sandbox-workbench" class="sandbox-workbench" aria-hidden="true"></div>
+
     <!-- L4 · 电影黑边、字幕、底栏控制与历史档案抽屉 (z-index: 100+) -->
     <header class="letterbox-top">
       <div class="lb-top-left">
@@ -96,6 +99,7 @@
         <span class="cap-sep"></span>
         <button id="btn-mute" class="cap-btn" type="button" title="静音开关 [M]">🔊 音效</button>
         <button id="btn-archive" class="cap-btn" type="button" title="查阅历史档案 [D]">✦ 档案</button>
+        <button id="btn-open-vr" class="cap-btn" type="button" title="进入 360° VR 实景 [V]">🌐 VR</button>
         <button id="btn-open-quiz" class="cap-btn" type="button" title="随堂扫码测验 [Q]">📝 答题</button>
         <button id="btn-fullscreen" class="cap-btn" type="button" title="全屏影院模式 [F]">⛶</button>
       </div>
@@ -156,6 +160,11 @@
       </div>
     </aside>
   </div>
+
+  <!-- ======================================================================
+       幕二·拓展 · 360° VR 实景沉浸漫游剧场（4 大史诗长征实景球面全景 + 世界热点）
+       ====================================================================== -->
+  <div id="vr-stage" class="vr-stage" aria-hidden="true" aria-label="铁血长征 360度全景沉浸漫游"></div>
 
   <!-- ======================================================================
        幕三 · 党史知识随机 5 题随堂测验 + 教室大屏扫码互动页 (?mode=quiz)

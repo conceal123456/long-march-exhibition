@@ -1,4 +1,5 @@
 import './styles/cinema.css';
+import './styles/immersive-3d.css';
 import { STORYBOARD } from './data/storyboard.js';
 import { STATIONS, DUAL_PROFILE } from './data/longMarchData.js';
 import { CinemaStage } from './engine/CinemaStage.js';
@@ -7,11 +8,15 @@ import { DualChart } from './ui/DualChart.js';
 import { VisualTheaters } from './ui/VisualTheaters.js';
 import { ExhibitionHall } from './ui/ExhibitionHall.js';
 import { QuizTheater } from './ui/QuizTheater.js';
+import { PanoramaTheater } from './engine/PanoramaTheater.js';
+import { SandboxWorkbench } from './ui/SandboxWorkbench.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const cinemaAppEl = document.getElementById('cinema-app');
   const exhibitionEl = document.getElementById('exhibition-hall');
   const quizEl = document.getElementById('quiz-stage');
+  const vrEl = document.getElementById('vr-stage');
+  const sandboxEl = document.getElementById('sandbox-workbench');
 
   // 延迟初始化 WebGL 3D 沙盘：手机扫码进入 ?mode=quiz 或浏览静态展厅时不占用 GPU 资源
   let stage = null;
@@ -69,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnNextCh = document.getElementById('btn-next-ch');
   const btnMute = document.getElementById('btn-mute');
   const btnArchive = document.getElementById('btn-archive');
+  const btnOpenVr = document.getElementById('btn-open-vr');
   const btnOpenQuiz = document.getElementById('btn-open-quiz');
   const btnFullscreen = document.getElementById('btn-fullscreen');
 
@@ -91,6 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const exhibition = new ExhibitionHall(exhibitionEl, {
     onLaunchCinema: () => enterCinemaView(0, true, 0, false),
     onOpenQuiz: () => enterQuizView(),
+    onOpenVr: (sceneIdx = 0) => enterVrView(sceneIdx, false),
+    onOpenSandbox: () => enterSandboxView(false),
   });
 
   const quiz = new QuizTheater(quizEl, {
@@ -98,9 +106,28 @@ document.addEventListener('DOMContentLoaded', () => {
     onLaunchCinema: () => enterCinemaView(0, true, 0, false),
   });
 
+  const vrTheater = new PanoramaTheater(vrEl, {
+    onBackToExhibition: () => enterExhibitionView(),
+    onLaunchCinema: () => enterCinemaView(0, true, 0, false),
+    onOpenSandbox: () => enterSandboxView(false),
+    onOpenQuiz: () => enterQuizView(),
+  });
+
+  const sandbox = new SandboxWorkbench(sandboxEl, {
+    getStage: () => ensureStage(),
+    onBackToExhibition: () => enterExhibitionView(),
+    onLaunchCinema: () => enterCinemaView(0, true, 0, false),
+    onOpenVr: (sceneIdx = 0) => enterVrView(sceneIdx, false),
+    onOpenQuiz: () => enterQuizView(),
+  });
+
   // =========================================================================
-  // 三幕视图切换：静态实物展厅 <-> 2.39:1 交互纪录片 <-> 随机 5 题随堂测验
+  // 五幕视图切换：静态实物展厅 <-> 360° VR实景 <-> 3D沙盘推演台 <-> 2.39:1交互纪录片 <-> 实时排行测验
   // =========================================================================
+  function clearBodyViewClasses() {
+    document.body.classList.remove('view-exhibition', 'view-cinema', 'view-quiz', 'view-vr', 'view-sandbox');
+  }
+
   function enterExhibitionView() {
     viewMode = 'exhibition';
     if (playing) {
@@ -108,11 +135,13 @@ document.addEventListener('DOMContentLoaded', () => {
       audio.pauseAll();
     }
     setArchiveOpen(false);
-    document.body.classList.remove('view-cinema', 'view-quiz');
+    clearBodyViewClasses();
     document.body.classList.add('view-exhibition');
     cinemaAppEl.classList.remove('active');
     cinemaAppEl.setAttribute('aria-hidden', 'true');
     if (stage) stage.enterPaintingMode(); // 暂停 WebGL 渲染节省算力
+    sandbox.hide();
+    vrTheater.hide();
     quiz.hide();
     exhibition.show();
   }
@@ -124,21 +153,65 @@ document.addEventListener('DOMContentLoaded', () => {
       audio.pauseAll();
     }
     setArchiveOpen(false);
-    document.body.classList.remove('view-exhibition', 'view-cinema');
+    clearBodyViewClasses();
     document.body.classList.add('view-quiz');
     cinemaAppEl.classList.remove('active');
     cinemaAppEl.setAttribute('aria-hidden', 'true');
     if (stage) stage.enterPaintingMode();
+    sandbox.hide();
+    vrTheater.hide();
     exhibition.hide();
     quiz.show();
   }
 
+  function enterVrView(sceneIdx = 0, instant = false) {
+    viewMode = 'vr';
+    if (playing) {
+      playing = false;
+      audio.pauseAll();
+    }
+    setArchiveOpen(false);
+    clearBodyViewClasses();
+    document.body.classList.add('view-vr');
+    cinemaAppEl.classList.remove('active');
+    cinemaAppEl.setAttribute('aria-hidden', 'true');
+    if (stage) stage.enterPaintingMode();
+    sandbox.hide();
+    exhibition.hide();
+    quiz.hide();
+    vrTheater.show(sceneIdx, instant);
+  }
+
+  function enterSandboxView(immediate = false) {
+    viewMode = 'sandbox';
+    if (playing) {
+      playing = false;
+      audio.pauseAll();
+    }
+    setArchiveOpen(false);
+    clearBodyViewClasses();
+    document.body.classList.add('view-sandbox');
+    exhibition.hide();
+    quiz.hide();
+    vrTheater.hide();
+    cinemaAppEl.classList.add('active');
+    cinemaAppEl.setAttribute('aria-hidden', 'false');
+    curtain.classList.add('hidden');
+    hidePaintingLayer();
+    theaters.hide();
+    ensureStage();
+    window.dispatchEvent(new Event('resize'));
+    sandbox.show(immediate);
+  }
+
   function enterCinemaView(startIdx = 0, playAudio = true, startOffset = 0, immediateCamera = false, showIntroOnly = false) {
     viewMode = 'cinema';
-    document.body.classList.remove('view-exhibition', 'view-quiz');
+    clearBodyViewClasses();
     document.body.classList.add('view-cinema');
     exhibition.hide();
     quiz.hide();
+    vrTheater.hide();
+    sandbox.hide();
     cinemaAppEl.classList.add('active');
     cinemaAppEl.setAttribute('aria-hidden', 'false');
 
@@ -501,6 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnMute.textContent = muted ? '🔇 静音' : '🔊 音效';
   });
   btnArchive.addEventListener('click', () => setArchiveOpen(!drawerOpen));
+  btnOpenVr?.addEventListener('click', () => enterVrView(0, false));
   btnCloseArchive.addEventListener('click', () => setArchiveOpen(false));
   btnFullscreen.addEventListener('click', toggleFullscreen);
 
@@ -568,6 +642,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (e.key === 'q' || e.key === 'Q') {
       e.preventDefault();
       enterQuizView();
+    } else if (e.key === 'v' || e.key === 'V') {
+      e.preventDefault();
+      enterVrView(0, false);
     } else if (e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       btnMute.click();
@@ -593,7 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const qDrawer = params.get('drawer') === '1';
 
   if (qMode === 'quiz' || window.location.hash === '#quiz') {
-    // 线上访问旧 ?mode=quiz 链接时自动跳转至严格隔离的 25KB 独立答题页 quiz.html
+    // 线上访问旧 ?mode=quiz 链接时自动跳转至严格隔离的 34KB 独立答题页 quiz.html
     if (/^https?:/i.test(window.location.protocol) && !params.get('stay')) {
       const room = params.get('room');
       const target = new URL('./quiz.html', window.location.href);
@@ -602,6 +679,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     enterQuizView();
+  } else if (qMode === 'vr') {
+    const sIdx = Math.max(0, Math.min(3, Number(params.get('scene') || '0') || 0));
+    enterVrView(sIdx, true);
+  } else if (qMode === 'sandbox') {
+    enterSandboxView(true);
   } else if (qMode === 'opening') {
     document.body.classList.add('instant-jump');
     enterCinemaView(0, false, 0, true, true);

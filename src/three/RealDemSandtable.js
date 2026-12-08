@@ -59,7 +59,11 @@ export class RealDemSandtable {
     this.timeUniform = { value: 0 };
 
     this.tacticalGroup = new THREE.Group();
-    this.group.add(this.tacticalGroup);
+    this.bordersGroup = new THREE.Group();
+    this.riversGroup = new THREE.Group();
+    this.routesGroup = new THREE.Group();
+    this.markersGroup = new THREE.Group();
+    this.group.add(this.bordersGroup, this.riversGroup, this.routesGroup, this.markersGroup, this.tacticalGroup);
 
     this._buildMatteDemMesh();
     this._buildBasaltCutawaySlab();
@@ -242,8 +246,8 @@ export class RealDemSandtable {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
       return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
     };
-    this.group.add(mk(outer, 0x7b6f5b, 0.16));
-    this.group.add(mk(corridor, 0xc4a46b, 0.34));
+    this.bordersGroup.add(mk(outer, 0x7b6f5b, 0.16));
+    this.bordersGroup.add(mk(corridor, 0xc4a46b, 0.34));
   }
 
   /** 通用贴地平面丝带几何体（用于暗影、河流水系与内嵌流光线） */
@@ -392,7 +396,7 @@ export class RealDemSandtable {
       });
       const curve = new THREE.CatmullRomCurve3(pts);
       const { geo } = this._createFlatRibbonGeometry(curve, 96, 0.20, 0.10, false);
-      this.group.add(new THREE.Mesh(geo, riverMat));
+      this.riversGroup.add(new THREE.Mesh(geo, riverMat));
     }
   }
 
@@ -436,7 +440,7 @@ export class RealDemSandtable {
         side: THREE.DoubleSide,
         depthWrite: false,
       });
-      this.group.add(new THREE.Mesh(ghostGeo, ghostMat));
+      this.routesGroup.add(new THREE.Mesh(ghostGeo, ghostMat));
 
       // 实体微厚度倒角朱砂漆面立体丝带（四渡赤水段更纤细以清晰分离四次折返）
       const ribHW = i === 2 ? 0.25 : 0.33;
@@ -444,7 +448,7 @@ export class RealDemSandtable {
       const { geo: bodyGeo, totalIndices } = this._createExtrudedRibbonGeometry(curve, segs, ribHW, ribH, 0.68, 0.08, false);
       bodyGeo.setDrawRange(0, 0);
       const bodyMesh = new THREE.Mesh(bodyGeo, lacquerMat);
-      this.group.add(bodyMesh);
+      this.routesGroup.add(bodyMesh);
 
       // 顶面内嵌克制流光脉冲条
       const { geo: pulseGeo } = this._createFlatRibbonGeometry(curve, segs, 0.16, 0.34, false);
@@ -483,7 +487,7 @@ export class RealDemSandtable {
           }
         `,
       });
-      this.group.add(new THREE.Mesh(pulseGeo, pulseMat));
+      this.routesGroup.add(new THREE.Mesh(pulseGeo, pulseMat));
       this.routeRibbons.push({ bodyGeo, totalIndices, progressUniform, segs });
     }
   }
@@ -673,7 +677,7 @@ export class RealDemSandtable {
       g.add(new THREE.Mesh(innerRingGeo, rInMat));
       g.add(new THREE.Mesh(outerRingGeo, rOutMat));
 
-      this.group.add(g);
+      this.markersGroup.add(g);
       this.stationMarkers.push({ group: g, rInMat, rOutMat, lineMat, worldPos: new THREE.Vector3(x, y, z) });
     });
   }
@@ -790,15 +794,51 @@ export class RealDemSandtable {
     });
   }
 
+  setLayerVisibility({ routes, tactics, rivers, borders, markers } = {}) {
+    if (typeof routes === 'boolean') this.routesGroup.visible = routes;
+    if (typeof tactics === 'boolean') this.tacticalGroup.visible = tactics;
+    if (typeof rivers === 'boolean') this.riversGroup.visible = rivers;
+    if (typeof borders === 'boolean') this.bordersGroup.visible = borders;
+    if (typeof markers === 'boolean') this.markersGroup.visible = markers;
+  }
+
+  /** 动态调整 3D 山脉纵深夸大倍率（0.6x 平面推演 ~ 1.8x 雪峰震撼剖面） */
+  setElevationScale(scaleY = 1.0) {
+    const s = Math.max(0.55, Math.min(2.0, Number(scaleY) || 1.0));
+    this.group.scale.y = s;
+  }
+
+  /** 连续时间轴推演进度 (0..1) 实时绘制全段行军路线 */
+  setContinuousProgress(t01) {
+    const t = Math.max(0, Math.min(1, Number(t01) || 0));
+    const totalSegs = this.routeRibbons.length;
+    const scaled = t * totalSegs;
+    this.routeRibbons.forEach((r, idx) => {
+      gsap.killTweensOf(r.progressUniform);
+      const localP = Math.max(0, Math.min(1, scaled - idx));
+      r.progressUniform.value = localP;
+      const segsDrawn = Math.round(localP * r.segs);
+      r.bodyGeo.setDrawRange(0, Math.min(r.totalIndices, segsDrawn * 18));
+    });
+    const activeStation = Math.min(STATIONS.length - 1, Math.floor(t * (STATIONS.length - 1) + 0.001));
+    this.stationMarkers.forEach((m, idx) => {
+      const isAct = idx === activeStation;
+      const isVis = idx <= activeStation;
+      m.lineMat.opacity = isAct ? 0.98 : isVis ? 0.56 : 0.2;
+      m.rInMat.opacity = isAct ? 1.0 : isVis ? 0.65 : 0.22;
+      m.rOutMat.opacity = isAct ? 0.92 : isVis ? 0.4 : 0.14;
+    });
+  }
+
   getStationWorldPos(stationIndex) {
     const st = STATIONS[stationIndex];
     const [x, z] = demLonLatToXZ(st.lon, st.lat);
-    return new THREE.Vector3(x, sampleDemY(x, z), z);
+    return new THREE.Vector3(x, sampleDemY(x, z) * this.group.scale.y, z);
   }
 
   getWorldPosForLonLat(lon, lat, yExtra = 0.45) {
     const [x, z] = demLonLatToXZ(lon, lat);
-    return new THREE.Vector3(x, sampleDemY(x, z) + yExtra, z);
+    return new THREE.Vector3(x, sampleDemY(x, z) * this.group.scale.y + yExtra, z);
   }
 
   update(elapsed) {
