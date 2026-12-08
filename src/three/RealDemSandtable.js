@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import demGrid from '../data/demGrid.json';
 import demAlbedoUrl from '../assets/dem_albedo_hillshade.jpg';
+import demNormalUrl from '../assets/dem_normal.jpg';
 import { CHINA_BORDERS } from '../data/chinaBorders.js';
 import { STATIONS, ROUTE_SEGMENTS_LL, RIVERS_LL } from '../data/longMarchData.js';
 
@@ -73,10 +74,10 @@ export class RealDemSandtable {
     this._buildMinimalistMarkers();
   }
 
-  /** 1. 100% 纯哑光真实 DEM 浮雕山体（零镜面塑料反光白斑） */
+  /** 1. 100% 纯哑光高清真实 DEM 浮雕山体（2560x1920 Albedo + 2048x1536 法线贴图 + 像素级岩雕微粒与抗锯齿等高线 Shader） */
   _buildMatteDemMesh() {
-    const segX = 240;
-    const segZ = 180;
+    const segX = 340;
+    const segZ = 255;
     const geom = new THREE.PlaneGeometry(WORLD_W, WORLD_D, segX, segZ);
     geom.rotateX(-Math.PI / 2);
 
@@ -88,17 +89,78 @@ export class RealDemSandtable {
     }
     geom.computeVertexNormals();
 
-    const tex = new THREE.TextureLoader().load(demAlbedoUrl);
+    const loader = new THREE.TextureLoader();
+    const tex = loader.load(demAlbedoUrl);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = 16;
 
-    // 严格保持纯哑光 (roughness >= 0.96, metalness = 0, envMapIntensity 极低)，杜绝泛白吃字
+    const normTex = loader.load(demNormalUrl);
+    normTex.anisotropy = 16;
+
+    // 保持博物馆纯哑光岩雕质感 (roughness=0.96, metalness=0)，叠加高精度法线贴图与程序化微观岩石纹理
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.97,
+      normalMap: normTex,
+      normalScale: new THREE.Vector2(1.38, 1.38),
+      roughness: 0.96,
       metalness: 0.0,
-      envMapIntensity: 0.04,
+      envMapIntensity: 0.05,
     });
+
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+           varying vec3 vDemLocalPos;`
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           vDemLocalPos = position;`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+           varying vec3 vDemLocalPos;
+           float demHash(vec2 p) {
+             p = fract(p * vec2(123.34, 456.21));
+             p += dot(p, p + 45.32);
+             return fract(p.x * p.y);
+           }
+           float demNoise(vec2 p) {
+             vec2 i = floor(p);
+             vec2 f = fract(p);
+             f = f * f * (3.0 - 2.0 * f);
+             float a = demHash(i);
+             float b = demHash(i + vec2(1.0, 0.0));
+             float c = demHash(i + vec2(0.0, 1.0));
+             float d = demHash(i + vec2(1.0, 1.0));
+             return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+           }`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+           // 近景程序化雕刻微粒岩纹（无论放大多近都保持像素级锐利，彻底告别贴图模糊）
+           float g1 = demNoise(vDemLocalPos.xz * 2.4);
+           float g2 = demNoise(vDemLocalPos.xz * 7.8);
+           float grain = (g1 * 0.6 + g2 * 0.4 - 0.5) * 0.14;
+           diffuseColor.rgb *= (1.0 + grain);
+
+           // fwidth 数学抗锯齿 1px 精致等高线（在任意拉近距离下永远清晰锐利）
+           float hStep = 1.85;
+           float coord = vDemLocalPos.y / hStep;
+           float fw = max(fwidth(coord), 0.002);
+           float line = 1.0 - smoothstep(0.0, fw * 1.35, abs(fract(coord - 0.5) - 0.5));
+           float elevMask = smoothstep(1.4, 3.2, vDemLocalPos.y);
+           vec3 brassLine = vec3(0.82, 0.70, 0.46);
+           diffuseColor.rgb = mix(diffuseColor.rgb, brassLine, line * elevMask * 0.16);`
+        );
+    };
+
     this.terrainMesh = new THREE.Mesh(geom, mat);
     this.group.add(this.terrainMesh);
   }

@@ -1,13 +1,14 @@
 """
-将 4 张长征 360° 实景原图处理为无缝 2:1 (2048x1024) 等距柱状投影球面贴图：
-1. 保持地平线中带自然比例，顶部/底部用平滑色彩延展补足球极避免极点拉伸畸变
-2. 水平首尾边缘采用余弦羽化无缝拼接，360° 环视零接缝
-3. 输出高画质、轻量体积 JPEG 至 src/assets/panoramas/
+将 4 张长征 360° 实景原图处理为超清无缝 2:1 (3840x1920, 4:4:4 无色度抽样) 等距柱状投影贴图：
+1. OpenCV 边缘保持细节增强 (detailEnhance) + LAB 局部微对比度 (CLAHE) + 双半径 Unsharp Mask 锐化
+2. C1 连续余弦羽化无缝首尾拼接，360° 环视零接缝
+3. subsampling=0 (4:4:4) 高清输出，确保铁索、红旗、火光与雪脊在 1080p/2K/4K 大屏近看依然锐利
 """
 
 from pathlib import Path
+import cv2
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 ART_DIR = Path(r"C:\Users\15156\.gemini\antigravity\brain\1449836f-bd6f-4c0f-96f0-6cb7c718dbec")
 OUT_DIR = Path(__file__).resolve().parent.parent / "src" / "assets" / "panoramas"
@@ -20,41 +21,69 @@ ITEMS = [
     ("pano_huining_raw_1796743881890.jpg", "pano_huining.jpg"),
 ]
 
-TARGET_W, TARGET_H = 2048, 1024
+TARGET_W, TARGET_H = 3840, 1920
+
+
+def enhance_clarity_bgr(bgr: np.ndarray) -> np.ndarray:
+    """无噪点边缘保持超分清晰化管线"""
+    # 1. 轻度边缘保持细节强化（保留笔触与山脊锐度，不产生涂抹或塑料感）
+    det = cv2.detailEnhance(bgr, sigma_s=7, sigma_r=0.14)
+    mix = cv2.addWeighted(bgr, 0.74, det, 0.26, 0)
+
+    # 2. LAB 亮度通道轻度局部微对比度 (CLAHE)
+    lab = cv2.cvtColor(mix, cv2.COLOR_BGR2LAB)
+    l_ch, a_ch, b_ch = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=1.55, tileGridSize=(12, 6))
+    l_eq = clahe.apply(l_ch)
+    l_out = cv2.addWeighted(l_ch, 0.68, l_eq, 0.32, 0)
+    mix = cv2.cvtColor(cv2.merge([l_out, a_ch, b_ch]), cv2.COLOR_LAB2BGR)
+
+    # 3. 双半径 Unsharp Mask（细半径 1.05px 提锐边缘 + 中半径 2.8px 提立体层次）
+    b_fine = cv2.GaussianBlur(mix, (0, 0), 1.05)
+    s1 = cv2.addWeighted(mix, 1.48, b_fine, -0.48, 0)
+    b_mid = cv2.GaussianBlur(s1, (0, 0), 2.8)
+    s2 = cv2.addWeighted(s1, 1.16, b_mid, -0.16, 0)
+    return s2
 
 
 def make_seamless_360(src_path: Path, dst_path: Path):
-    img = Image.open(src_path).convert("RGB")
-    # 1. 先按扩展宽 (TARGET_W + overlap) 缩放，保留 100% 地平线全景比例
-    overlap = 160
+    # 读取原图并在高分辨率下做清晰化
+    bgr_src = cv2.imdecode(np.fromfile(str(src_path), dtype=np.uint8), cv2.IMREAD_COLOR)
+    assert bgr_src is not None, f"Failed to read {src_path}"
+
+    overlap = 260
     ext_w = TARGET_W + overlap
-    w_src, h_src = img.size
+    h_src, w_src = bgr_src.shape[:2]
     scaled_h = int(round(ext_w * h_src / w_src))
-    resized = img.resize((ext_w, scaled_h), Image.Resampling.LANCZOS)
+
+    # 两步 Lanczos 升采样至 4K，减少单步振铃
+    mid_w = int((w_src + ext_w) * 0.5)
+    mid_h = int((h_src + scaled_h) * 0.5)
+    up = cv2.resize(bgr_src, (mid_w, mid_h), interpolation=cv2.INTER_LANCZOS4)
+    up = cv2.resize(up, (ext_w, scaled_h), interpolation=cv2.INTER_LANCZOS4)
 
     if scaled_h > TARGET_H:
         top = (scaled_h - TARGET_H) // 2
-        canvas = resized.crop((0, top, ext_w, top + TARGET_H))
+        crop = up[top : top + TARGET_H, :, :]
     else:
-        canvas = resized.resize((ext_w, TARGET_H), Image.Resampling.LANCZOS)
+        crop = cv2.resize(up, (ext_w, TARGET_H), interpolation=cv2.INTER_LANCZOS4)
 
-    ext = np.asarray(canvas, dtype=np.float32)
+    # 高清细节增强
+    sharp_bgr = enhance_clarity_bgr(crop)
+    rgb = cv2.cvtColor(sharp_bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
 
-    # 2. C1 连续无缝循环拼接：
-    #    seam[0] = ext[TARGET_W] (紧接右端 ext[TARGET_W-1])，seam[-1] = ext[overlap-1] (紧接主体 ext[overlap])
-    #    整圈 360° 内外边界均零跳变！
+    # C1 连续无缝首尾拼接（内外边界均零跳变）
     t = np.linspace(0.0, 1.0, overlap, dtype=np.float32)
     alpha = (0.5 - 0.5 * np.cos(np.pi * t))[None, :, None]
-    left_head = ext[:, :overlap, :]
-    right_tail = ext[:, TARGET_W:, :]
+    left_head = rgb[:, :overlap, :]
+    right_tail = rgb[:, TARGET_W:, :]
     seam = right_tail * (1.0 - alpha) + left_head * alpha
 
-    # 组合为 2048 宽，并回滚 overlap//2 让主构图中心稳稳留在正中央 (u = 0.5)
-    stitched = np.concatenate([seam, ext[:, overlap:TARGET_W, :]], axis=1)
+    stitched = np.concatenate([seam, rgb[:, overlap:TARGET_W, :]], axis=1)
     stitched = np.roll(stitched, -overlap // 2, axis=1)
 
-    # 3. 顶部天顶与底部地面最边缘 48px 做极点柔化（消除 360° 球体南北两极收束时的锐利线条）
-    pole_h = 52
+    # 极区最边缘 76px 柔化避免球体两极收束畸变
+    pole_h = 76
     top_mean = stitched[:pole_h, :, :].mean(axis=(0, 1), keepdims=True)
     bot_mean = stitched[-pole_h:, :, :].mean(axis=(0, 1), keepdims=True)
     p_ramp = (0.5 - 0.5 * np.cos(np.pi * np.linspace(0.0, 1.0, pole_h, dtype=np.float32)))[:, None, None]
@@ -62,8 +91,9 @@ def make_seamless_360(src_path: Path, dst_path: Path):
     stitched[-pole_h:] = stitched[-pole_h:] * (1.0 - p_ramp) + bot_mean * p_ramp
 
     out_img = Image.fromarray(np.clip(stitched, 0, 255).astype(np.uint8), mode="RGB")
-    out_img.save(dst_path, format="JPEG", quality=83, optimize=True, progressive=False)
-    print(f"Saved {dst_path.name}: {out_img.size}, {dst_path.stat().st_size / 1024:.1f} KB")
+    # quality=84 + subsampling=0 (4:4:4) 保留红色火光、红旗与山脊锐度
+    out_img.save(dst_path, format="JPEG", quality=84, subsampling=0, optimize=True)
+    print(f"Saved HD 4K {dst_path.name}: {out_img.size}, {dst_path.stat().st_size / 1024:.1f} KB")
 
 
 def main():
@@ -74,7 +104,7 @@ def main():
         assert src.exists(), f"Missing {src}"
         make_seamless_360(src, dst)
         total += dst.stat().st_size
-    print(f"Total 4 seamless 360 panoramas size: {total / 1024:.1f} KB ({total / 1024 / 1024:.2f} MB)")
+    print(f"Total 4 HD 4K seamless panoramas: {total / 1024:.1f} KB ({total / 1024 / 1024:.2f} MB)")
 
 
 if __name__ == "__main__":

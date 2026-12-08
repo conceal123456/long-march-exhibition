@@ -413,8 +413,8 @@ export class CinemaStage {
     } else if (preset === 'luding') {
       this._setCallouts('luding');
       this._flyCamera(
-        { x: wp.x + 16, y: wp.y + 19, z: wp.z + 22 },
-        { x: wp.x, y: wp.y + 1.2, z: wp.z },
+        { x: wp.x + 24 + xShift * 0.4, y: wp.y + 27, z: wp.z + 32 },
+        { x: wp.x + xShift * 0.2, y: wp.y + 0.8, z: wp.z },
         1.5,
         'power3.inOut',
         immediate
@@ -422,8 +422,8 @@ export class CinemaStage {
     } else if (preset === 'jiajin') {
       this._setCallouts('jiajin');
       this._flyCamera(
-        { x: wp.x + 20 + xShift, y: wp.y + 22, z: wp.z + 28 },
-        { x: wp.x + xShift, y: wp.y + 1.8, z: wp.z - 6 },
+        { x: wp.x + 26 + xShift * 0.5, y: wp.y + 28, z: wp.z + 36 },
+        { x: wp.x + xShift * 0.3, y: wp.y + 1.6, z: wp.z - 5 },
         1.6,
         'power3.inOut',
         immediate

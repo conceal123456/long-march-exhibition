@@ -49,6 +49,26 @@ export class ExhibitionHall {
     this._render();
     this._bindEvents();
     this._renderQr();
+    this._initScrollReveal();
+  }
+
+  _initScrollReveal() {
+    const targets = this.root.querySelectorAll('.ex-section, .ex-hub');
+    if (!targets.length) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    targets.forEach((el) => el.classList.add('ex-reveal'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('in-view');
+            io.unobserve(en.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+    targets.forEach((el) => io.observe(el));
   }
 
   _render() {

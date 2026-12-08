@@ -5,15 +5,43 @@
    3) 3D 高程沙盘交互推演工作台（左侧参数图层台 + 右侧态势考据卡）
    ========================================================================== */
 
-/* 序厅 Hero 升级：雪峰全景缓移 + 三大核心交互入口 */
+/* 序厅 Hero 升级：雪峰全景缓移 + 通透晨光层次 + 三大核心交互入口 */
 @keyframes heroPanDrift {
-  0%   { transform: scale(1.08) translate3d(-1.5%, 0, 0); }
-  50%  { transform: scale(1.12) translate3d(1.5%, -0.8%, 0); }
-  100% { transform: scale(1.08) translate3d(-1.5%, 0, 0); }
+  0%   { transform: scale(1.06) translate3d(-1.4%, 0, 0); }
+  50%  { transform: scale(1.10) translate3d(1.4%, -0.6%, 0); }
+  100% { transform: scale(1.06) translate3d(-1.4%, 0, 0); }
 }
 .ex-hero-bg.ex-hero-pan {
-  animation: heroPanDrift 28s ease-in-out infinite;
-  filter: brightness(0.76) contrast(1.08) saturate(1.06);
+  animation: heroPanDrift 30s ease-in-out infinite;
+  filter: brightness(0.92) contrast(1.06) saturate(1.08);
+  opacity: 0.78;
+}
+.ex-hero-overlay {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(7, 10, 16, 0.28) 0%, rgba(6, 8, 13, 0.74) 68%, rgba(5, 7, 11, 0.96) 100%),
+    linear-gradient(180deg, rgba(5, 7, 11, 0.62) 0%, rgba(5, 7, 11, 0.14) 36%, rgba(5, 7, 11, 0.88) 92%, #06080D 100%) !important;
+}
+.ex-hero-title {
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.72), 0 0 48px rgba(198, 169, 114, 0.22);
+}
+.ex-hero-sub {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.82);
+}
+.ex-hero-metrics {
+  background: rgba(8, 11, 18, 0.68) !important;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+/* 优雅滚屏渐入动效（舒适克制，不晃眼） */
+.ex-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ex-reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
 }
 .ex-hero-cta {
   display: flex;

@@ -62,6 +62,16 @@ export class PanoramaTheater {
     this.textureCache = new Map();
     this.hotspotNodes = [];
     this.rafId = 0;
+    this.clock = new THREE.Clock();
+    this.atmosPoints = null;
+    this.atmosUniforms = {
+      uTime: { value: 0 },
+      uColorA: { value: new THREE.Color('#FF9E42') },
+      uColorB: { value: new THREE.Color('#FF5A2C') },
+      uDrift: { value: new THREE.Vector3(0.4, 2.2, 0.2) },
+      uSize: { value: 9.0 },
+      uOpacity: { value: 0.72 },
+    };
 
     this._renderShell();
     this._bindUiEvents();
@@ -163,14 +173,56 @@ export class PanoramaTheater {
     this.renderer.toneMappingExposure = 1.05;
     wrap.appendChild(this.renderer.domElement);
 
-    // 球体内壁全景穹顶：旋转 -90° Y 使贴图横向正中央 (u=0.5) 严格正对初始镜头 (-Z, yaw=0°)
-    const geom = new THREE.SphereGeometry(500, 72, 48);
+    // 球体内壁全景穹顶：采用 GLSL 对比度自适应锐化 (CAS) Shader + 4K 4:4:4 贴图，近看铁索/雪脊/古建筑清晰锐利
+    const geom = new THREE.SphereGeometry(500, 96, 64);
     geom.scale(-1, 1, 1);
-    this.sphereMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.sphereUniforms = {
+      uMap: { value: null },
+      uTexel: { value: new THREE.Vector2(1 / 3840, 1 / 1920) },
+      uSharpness: { value: 0.58 },
+    };
+    this.sphereMat = new THREE.ShaderMaterial({
+      uniforms: this.sphereUniforms,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uMap;
+        uniform vec2 uTexel;
+        uniform float uSharpness;
+        varying vec2 vUv;
+
+        void main() {
+          vec3 c = texture2D(uMap, vUv).rgb;
+          vec3 n = texture2D(uMap, vUv + vec2(0.0, uTexel.y)).rgb;
+          vec3 s = texture2D(uMap, vUv - vec2(0.0, uTexel.y)).rgb;
+          vec3 e = texture2D(uMap, vUv + vec2(uTexel.x, 0.0)).rgb;
+          vec3 w = texture2D(uMap, vUv - vec2(uTexel.x, 0.0)).rgb;
+
+          // AMD FidelityFX CAS 风格对比度自适应锐化（提锐不泛白边）
+          vec3 minC = min(c, min(min(n, s), min(e, w)));
+          vec3 maxC = max(c, max(max(n, s), max(e, w)));
+          vec3 amp = clamp(min(minC, 1.0 - maxC) / max(maxC, vec3(0.0001)), 0.0, 1.0);
+          amp = sqrt(amp);
+          vec3 weight = amp * (-0.22 * uSharpness);
+          vec3 sharp = (c + (n + s + e + w) * weight) / (1.0 + 4.0 * weight);
+          sharp = clamp(sharp, 0.0, 1.0);
+          gl_FragColor = vec4(sharp, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
     this.sphereMesh = new THREE.Mesh(geom, this.sphereMat);
     this.sphereMesh.rotation.y = -Math.PI / 2;
     this.scene.add(this.sphereMesh);
 
+    this._buildAtmosphereLayer();
     this.texLoader = new THREE.TextureLoader();
 
     // 指针拖拽 & 滚轮缩放
@@ -231,16 +283,121 @@ export class PanoramaTheater {
     this.renderer.setSize(w, h);
   }
 
+  /** 构建 360° 球内真 3D 景深微粒氛围层（火星 / 飞雪 / 寒雾 / 晨光微尘，随 360° 转身呈现真实空间视差） */
+  _buildAtmosphereLayer() {
+    const count = 220;
+    const positions = new Float32Array(count * 3);
+    const seeds = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const r = 38 + Math.random() * 145;
+      const theta = Math.random() * Math.PI * 2;
+      const y = (Math.random() - 0.5) * 140;
+      positions[i * 3] = Math.cos(theta) * r;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = Math.sin(theta) * r;
+      seeds[i * 3] = Math.random();
+      seeds[i * 3 + 1] = 0.5 + Math.random() * 1.1;
+      seeds[i * 3 + 2] = Math.random() * Math.PI * 2;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.atmosUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        attribute vec3 aSeed;
+        uniform float uTime;
+        uniform vec3 uDrift;
+        uniform float uSize;
+        varying float vMix;
+        varying float vAlpha;
+
+        void main() {
+          vec3 p = position;
+          float t = uTime * (0.65 + aSeed.y * 0.55);
+          p.x += sin(t * 0.9 + aSeed.z) * 5.5 + uDrift.x * t * 3.0;
+          p.y += uDrift.y * t * 4.5 + cos(t * 0.7 + aSeed.z) * 2.5;
+          p.z += cos(t * 0.8 + aSeed.z) * 5.5 + uDrift.z * t * 3.0;
+          // 空间循环包裹，保持始终环绕在观者四周
+          p.x = mod(p.x + 160.0, 320.0) - 160.0;
+          p.y = mod(p.y + 80.0, 160.0) - 80.0;
+          p.z = mod(p.z + 160.0, 320.0) - 160.0;
+
+          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+          float dist = max(18.0, -mvPosition.z);
+          gl_PointSize = clamp(uSize * (120.0 / dist) * (0.55 + aSeed.x * 0.85), 1.8, 16.0);
+          gl_Position = projectionMatrix * mvPosition;
+          vMix = aSeed.x;
+          vAlpha = (0.45 + 0.55 * sin(uTime * 1.8 + aSeed.z * 3.0)) * smoothstep(220.0, 45.0, dist);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        uniform float uOpacity;
+        varying float vMix;
+        varying float vAlpha;
+
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float soft = pow(1.0 - d * 2.0, 1.85);
+          vec3 col = mix(uColorA, uColorB, vMix);
+          gl_FragColor = vec4(col, soft * vAlpha * uOpacity);
+        }
+      `,
+    });
+
+    this.atmosPoints = new THREE.Points(geo, mat);
+    this.scene.add(this.atmosPoints);
+  }
+
+  _applySceneAtmosphere(sceneId) {
+    if (sceneId === 'luding') {
+      this.atmosUniforms.uColorA.value.set('#FFB156');
+      this.atmosUniforms.uColorB.value.set('#FF5E2B');
+      this.atmosUniforms.uDrift.value.set(0.35, 1.85, 0.2);
+      this.atmosUniforms.uSize.value = 7.5;
+      this.atmosUniforms.uOpacity.value = 0.72;
+    } else if (sceneId === 'jiajin') {
+      this.atmosUniforms.uColorA.value.set('#F4FAFF');
+      this.atmosUniforms.uColorB.value.set('#BFD8F2');
+      this.atmosUniforms.uDrift.value.set(2.4, -1.65, 0.9);
+      this.atmosUniforms.uSize.value = 8.2;
+      this.atmosUniforms.uOpacity.value = 0.62;
+    } else if (sceneId === 'songpan') {
+      this.atmosUniforms.uColorA.value.set('#A5C0D8');
+      this.atmosUniforms.uColorB.value.set('#F2B266');
+      this.atmosUniforms.uDrift.value.set(0.75, 0.35, 0.4);
+      this.atmosUniforms.uSize.value = 6.2;
+      this.atmosUniforms.uOpacity.value = 0.45;
+    } else {
+      this.atmosUniforms.uColorA.value.set('#FFE7A8');
+      this.atmosUniforms.uColorB.value.set('#F4B860');
+      this.atmosUniforms.uDrift.value.set(0.5, 0.45, -0.2);
+      this.atmosUniforms.uSize.value = 7.0;
+      this.atmosUniforms.uOpacity.value = 0.56;
+    }
+  }
+
   _loadTexture(url, onReady) {
     if (this.textureCache.has(url)) {
       onReady(this.textureCache.get(url));
       return;
     }
+    const maxAniso = this.renderer?.capabilities?.getMaxAnisotropy?.() || 8;
     this.texLoader.load(url, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.minFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false;
+      tex.anisotropy = Math.min(16, maxAniso);
+      tex.generateMipmaps = true;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
       this.textureCache.set(url, tex);
       onReady(tex);
     });
@@ -255,8 +412,11 @@ export class PanoramaTheater {
     const veil = this.root.querySelector('#vr-fade-veil');
     const apply = () => {
       this._loadTexture(sc.texture, (tex) => {
-        this.sphereMat.map = tex;
-        this.sphereMat.needsUpdate = true;
+        this.sphereUniforms.uMap.value = tex;
+        if (tex.image?.width && tex.image?.height) {
+          this.sphereUniforms.uTexel.value.set(1 / tex.image.width, 1 / tex.image.height);
+        }
+        this._applySceneAtmosphere(sc.id);
 
         this.targetYaw = sc.initialYaw;
         this.targetPitch = sc.initialPitch;
@@ -464,6 +624,7 @@ export class PanoramaTheater {
   _tick = () => {
     if (!this.active) return;
     this.rafId = requestAnimationFrame(this._tick);
+    this.atmosUniforms.uTime.value = this.clock.getElapsedTime();
 
     if (this.autoRotate && !this.dragging && !this.hoveringHotspot) {
       this.targetYaw += 0.042;
