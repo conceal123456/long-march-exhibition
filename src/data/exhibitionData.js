@@ -10,7 +10,7 @@ import imgLudingChain from '../assets/artifacts/weapon_luding_chain.jpg';
 
 /**
  * 静态实物数字展厅数据（全采用国家/省级博物馆馆藏真实文物实拍图，Wikimedia Commons 开源授权）
- * 围绕「食 · 行军给养」「衣 · 单衣草鞋」「械 · 简陋武装」三大微观实证切口展开
+ * 围绕「食 · 行军给养」「衣 · 单衣草鞋」「械 · 铁索钢枪」三大微观实证切口展开
  */
 export const EXHIBITION_SECTIONS = [
   {
@@ -102,7 +102,7 @@ export const EXHIBITION_SECTIONS = [
   {
     id: 'sec-weapon',
     code: '第三展区 · 械',
-    title: '简陋武装 · 万国杂牌对抗立体围堵',
+    title: '铁索钢枪 · 以弱胜强的装备图谱',
     lead: '出征瑞金时，八万六千红军仅配备约三万三千支长短枪，型号繁杂、口径不一，人均弹药不足百发，却要直面配备德械师、重炮与空军的数十万重兵。',
     contrastRed: '红军：汉阳造/杂牌步枪、驳壳枪、大刀、土制木柄手榴弹，全靠缴获补充',
     contrastBlue: '国民党重兵：德械师主力、轻重机枪火力网、野战重炮与空军轮番轰炸',

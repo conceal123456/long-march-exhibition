@@ -1,7 +1,7 @@
 import './styles/cinema.css';
 import './styles/immersive-3d.css';
 import './styles/refinement.css';
-import './styles/deck-v11.css';
+import './styles/ink-scroll.css';
 import { STORYBOARD } from './data/storyboard.js';
 import { STATIONS, DUAL_PROFILE } from './data/longMarchData.js';
 import { CinemaStage } from './engine/CinemaStage.js';
@@ -14,6 +14,14 @@ import { PanoramaTheater } from './engine/PanoramaTheater.js';
 import { SandboxWorkbench } from './ui/SandboxWorkbench.js';
 
 document.addEventListener('DOMContentLoaded', () => {
+  const bootParams = new URLSearchParams(window.location.search);
+  const directEntry =
+    bootParams.has('mode') || bootParams.has('ch') || /(?:^|\/)quiz\.html$/.test(window.location.pathname);
+  if (directEntry) {
+    document.getElementById('ink-preloader')?.remove();
+    document.body.classList.remove('ink-loading');
+  }
+
   const cinemaAppEl = document.getElementById('cinema-app');
   const exhibitionEl = document.getElementById('exhibition-hall');
   const quizEl = document.getElementById('quiz-stage');

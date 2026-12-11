@@ -10,6 +10,6 @@
    原文件：File:The Red Army Does Not Fear the Trials of the Long March, People's Republic of China, undated, lithograph - Jordan Schnitzer Museum of Art, University of Oregon - Eugene, Oregon - DSC09524.jpg
    来源：Wikimedia Commons / Jordan Schnitzer Museum of Art
    许可：Public domain
-   用途：卷六「把长征走给你看」展厅背景纹理
+   用途：卷六「以影像，重走长征」展厅背景纹理
 
 处理说明：仅做等比缩放、黑白/对比度调整与 JPEG 压缩，未改变图像内容。
