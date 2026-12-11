@@ -18,6 +18,14 @@ import {
 const LETTERS = ['A', 'B', 'C', 'D'];
 const QUESTION_MAP = new Map(QUIZ_BANK.map((q) => [q.id, q]));
 
+const DEMO_SAMPLES = [
+  { name: '林晨', group: '第一党小组', score: 100, correct: 5, durationSec: 23 },
+  { name: '陈思琪', group: '第二党小组', score: 100, correct: 5, durationSec: 29 },
+  { name: '沈怀瑾', group: '第三党小组', score: 100, correct: 5, durationSec: 36 },
+  { name: '周明远', group: '计科2301', score: 80, correct: 4, durationSec: 32 },
+  { name: '陆知行', group: '第一党小组', score: 100, correct: 5, durationSec: 41 },
+];
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -27,9 +35,9 @@ function escapeHtml(str) {
 }
 
 /**
- * 党史随堂测验大屏控制台（幕三）
- * - 默认呈现「🏆 实时答题排行榜（管理员端）」+ 右侧高对比度独立答题页二维码（quiz.html，~25KB）
- * - 支持一键切换「📝 本机演示随机 5 题」，并可随时打开独立管理员端 admin.html 或切换局域网扫码地址
+ * 党史随堂测验大屏控制台（幕三 · 淡雅宣纸瓷白荣誉榜）
+ * - 与独立 admin.html 保持完全一致的宣纸浅白视觉体系与「默认仅展示满分荣誉榜」体验
+ * - 支持一键切换「全部答卷（内部复核）」与「本机演示随机 5 题」
  */
 export class QuizTheater {
   constructor(rootEl, { onBackToExhibition, onLaunchCinema }) {
@@ -37,6 +45,9 @@ export class QuizTheater {
     this.onBackToExhibition = onBackToExhibition;
     this.onLaunchCinema = onLaunchCinema;
     this.activeTab = 'leaderboard'; // 'leaderboard' | 'practice'
+    this.viewMode = 'perfect'; // 'perfect' | 'all'
+    this.searchKeyword = '';
+    this.demoCursor = 0;
     this.questions = [];
     this.answers = new Map();
     this.submitted = false;
@@ -62,9 +73,9 @@ export class QuizTheater {
   _initQr() {
     const shareUrl = getQuizShareUrl();
     QRCode.toDataURL(shareUrl, {
-      width: 260,
+      width: 280,
       margin: 2,
-      color: { dark: '#0A0C10', light: '#F6F1E7' },
+      color: { dark: '#1C1917', light: '#FFFFFF' },
       errorCorrectionLevel: 'M',
     })
       .then((url) => {
@@ -73,6 +84,8 @@ export class QuizTheater {
         if (el) el.src = url;
         const urlBox = this.root.querySelector('#quiz-qr-url-box');
         if (urlBox) urlBox.textContent = shareUrl;
+        const inp = this.root.querySelector('#qz-custom-url');
+        if (inp) inp.value = shareUrl;
       })
       .catch(() => {});
   }
@@ -136,87 +149,144 @@ export class QuizTheater {
 
   _renderLeaderboardHtml() {
     const b = this.board;
-    const top3 = [0, 1, 2].map((i) => b.rankings[i] || null);
-    const titles = ['第 1 名 · 榜首', '第 2 名 · 榜眼', '第 3 名 · 探花'];
+    const perfectList = b.rankings
+      .filter((r) => r.score === 100)
+      .map((r, idx) => ({ ...r, perfectRank: idx + 1 }));
+
+    const perfectRate =
+      b.participantCount > 0 ? Math.round((b.fullScoreCount / b.participantCount) * 100) : 0;
+
+    const top3 = [0, 1, 2].map((i) => perfectList[i] || null);
+    const badges = ['榜首 · 第 1 名', '榜眼 · 第 2 名', '探花 · 第 3 名'];
+    const nums = ['01', '02', '03'];
 
     const podiumHtml = top3
       .map((item, idx) => {
         if (!item) {
           return `
-            <div class="qz-pod r${idx + 1}">
-              <div class="qz-pod-rank">${titles[idx]}</div>
-              <div class="qz-pod-name muted">虚位以待</div>
-              <div class="qz-pod-meta">扫码提交后自动上榜</div>
-              <div class="qz-pod-score">--<span>分</span></div>
+            <div class="qz-pod is-empty r${idx + 1}">
+              <span class="qz-pod-watermark" aria-hidden="true">${nums[idx]}</span>
+              <span class="qz-pod-badge">${badges[idx]}</span>
+              <div class="qz-pod-name muted">虚席以待</div>
+              <div class="qz-pod-meta">答对全部 5 题即可荣登席位</div>
+              <div class="qz-pod-foot">
+                <span class="qz-pod-score muted">--</span>
+              </div>
             </div>
           `;
         }
         return `
           <div class="qz-pod r${idx + 1}">
-            <div class="qz-pod-rank">${titles[idx]}</div>
+            <span class="qz-pod-watermark" aria-hidden="true">${nums[idx]}</span>
+            <span class="qz-pod-badge">${badges[idx]}</span>
             <div class="qz-pod-name">${escapeHtml(item.name)}</div>
-            <div class="qz-pod-meta">${escapeHtml(item.group || '未填班级')} · 用时 ${formatDuration(item.durationSec)}</div>
-            <div class="qz-pod-score">${item.score}<span>分（${item.correct}/${item.total}）</span></div>
+            <div class="qz-pod-meta">${escapeHtml(item.group || '入党积极分子')}</div>
+            <div class="qz-pod-foot">
+              <span class="qz-pod-score">100<small>分</small></span>
+              <span class="qz-pod-time">用时 ${formatDuration(item.durationSec)}</span>
+            </div>
           </div>
         `;
       })
       .join('');
 
-    const tableHtml =
-      b.rankings.length === 0
-        ? `<div class="qz-lb-empty">本场尚无提交记录。邀请同学扫描右侧二维码作答，提交后 3 秒内实时刷新排名。</div>`
-        : `
-          <div class="qz-lb-table-wrap">
-            <table class="qz-lb-table">
-              <thead>
-                <tr>
-                  <th>名次</th>
-                  <th>姓名</th>
-                  <th>班级 / 小组</th>
-                  <th>最高得分</th>
-                  <th>答对</th>
-                  <th>用时</th>
-                  <th>提交时间</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${b.rankings
-                  .map(
-                    (r) => `
-                  <tr>
-                    <td><span class="qz-rank-num ${r.rank <= 3 ? `r${r.rank}` : ''}">${r.rank}</span></td>
-                    <td><strong>${escapeHtml(r.name)}</strong></td>
-                    <td>${escapeHtml(r.group || '-')}</td>
-                    <td><b class="qz-rank-score ${r.score === 100 ? 'perfect' : ''}">${r.score} 分</b></td>
-                    <td>${r.correct}/${r.total}</td>
-                    <td>${formatDuration(r.durationSec)}</td>
-                    <td class="qz-rank-time">${formatClockTime(r.submittedAt)}</td>
-                  </tr>
-                `
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
+    const isPerf = this.viewMode === 'perfect';
+    const sourceList = isPerf ? perfectList : b.rankings;
+    const kw = this.searchKeyword.trim().toLowerCase();
+    const filtered = kw
+      ? sourceList.filter(
+          (r) =>
+            r.name.toLowerCase().includes(kw) ||
+            (r.group || '').toLowerCase().includes(kw)
+        )
+      : sourceList;
+
+    let tableHtml = '';
+    if (filtered.length === 0) {
+      let emptyTitle = '等待首位满分同学登榜';
+      let emptySub = '请邀请与会同学扫描右侧二维码作答，提交满分后 3 秒内自动上榜。';
+      if (kw) {
+        emptyTitle = '未找到匹配的记录';
+        emptySub = '请检查输入的姓名或党小组关键字。';
+      } else if (isPerf && b.participantCount > 0) {
+        emptyTitle = `已有 ${b.participantCount} 位同学交卷，首位满分即将诞生`;
+        emptySub = '当前默认仅展示满分荣誉名单；如需内部核对，可点上方「全部答卷」。';
+      } else if (!isPerf) {
+        emptyTitle = '本场尚无提交记录';
+        emptySub = '扫描右侧二维码参与测验后，数据将每 3 秒自动同步。';
+      }
+      tableHtml = `
+        <div class="qz-lb-empty">
+          <div class="qz-empty-title">${emptyTitle}</div>
+          <div class="qz-empty-sub">${emptySub}</div>
+        </div>
+      `;
+    } else {
+      tableHtml = `
+        <div class="qz-lb-table-wrap">
+          <table class="qz-lb-table">
+            <thead>
+              <tr>
+                <th>席位</th>
+                <th>姓名</th>
+                <th>班级 / 党小组</th>
+                <th>成绩</th>
+                <th>完成用时</th>
+                <th>交卷时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered
+                .map((r) => {
+                  const displayRank = isPerf ? r.perfectRank : r.rank;
+                  const rankCls = displayRank <= 3 ? `r${displayRank}` : '';
+                  const scorePill =
+                    r.score === 100
+                      ? `<span class="qz-score-pill perfect">100 分 · 全对</span>`
+                      : `<span class="qz-score-pill">${r.score} 分（${r.correct}/${r.total}）</span>`;
+                  return `
+                    <tr>
+                      <td><span class="qz-rank-num ${rankCls}">${String(displayRank).padStart(2, '0')}</span></td>
+                      <td><strong class="qz-person-name">${escapeHtml(r.name)}</strong></td>
+                      <td><span class="qz-group-pill">${escapeHtml(r.group || '未填小组')}</span></td>
+                      <td>${scorePill}</td>
+                      <td class="qz-mono">${formatDuration(r.durationSec)}</td>
+                      <td class="qz-rank-time">${formatClockTime(r.submittedAt)}</td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
 
     const weakHtml =
       b.questionStats && b.questionStats.length > 0
         ? `
           <div class="qz-weak-box">
-            <div class="qz-weak-head">薄弱知识点实时统计（按正确率由低到高）</div>
+            <div class="qz-weak-head">
+              <h3>党史知识掌握诊断</h3>
+              <span>匿名汇总正确率 · 便于主持人现场点评</span>
+            </div>
             ${b.questionStats
-              .slice(0, 4)
+              .slice(0, 5)
               .map((qs) => {
                 const qObj = QUESTION_MAP.get(qs.qid);
-                const label = qObj ? `【${qObj.topic}】${qObj.question}` : qs.qid;
+                const topic = qObj ? qObj.topic : '党史要点';
+                const text = qObj ? qObj.question : qs.qid;
+                const tone = qs.accuracy >= 85 ? 'high' : qs.accuracy >= 60 ? 'mid' : 'low';
                 return `
                   <div class="qz-weak-item">
                     <div class="qz-weak-row">
-                      <span>${escapeHtml(label)}</span>
-                      <b>${qs.accuracy}% (${qs.correct}/${qs.total})</b>
+                      <div class="qz-weak-q">
+                        <span class="qz-topic-chip">${escapeHtml(topic)}</span>
+                        <span>${escapeHtml(text)}</span>
+                      </div>
+                      <b class="${tone}">${qs.accuracy}%<small>（${qs.correct}/${qs.total}）</small></b>
                     </div>
-                    <div class="qz-weak-bar"><i style="width:${qs.accuracy}%"></i></div>
+                    <div class="qz-weak-bar"><i class="${tone}" style="width:${qs.accuracy}%"></i></div>
                   </div>
                 `;
               })
@@ -231,35 +301,84 @@ export class QuizTheater {
           <i></i>
           ${
             b.online
-              ? `${getBackendModeLabel()} · 已同步 ${formatClockTime(b.fetchedAt)}`
-              : `本机缓存模式（等待联网同步）· ${formatClockTime(b.fetchedAt)}`
+              ? `${getBackendModeLabel()} · ${formatClockTime(b.fetchedAt)}`
+              : `本机缓存模式 · ${formatClockTime(b.fetchedAt)}`
           }
         </span>
         <div class="qz-lb-ctrl">
-          <button type="button" class="qz-mini-btn" data-qz-action="lb-refresh">↻ 刷新</button>
-          <button type="button" class="qz-mini-btn" data-qz-action="lb-export">⬇ 导出 CSV</button>
-          <button type="button" class="qz-mini-btn" data-qz-action="lb-demo">+ 彩排模拟</button>
-          <button type="button" class="qz-mini-btn danger" data-qz-action="lb-reset">🗑 清空排名</button>
+          <button type="button" class="qz-mini-btn" data-qz-action="lb-refresh">刷新</button>
+          <button type="button" class="qz-mini-btn" data-qz-action="lb-export">导出 CSV</button>
+          <button type="button" class="qz-mini-btn" data-qz-action="lb-demo">模拟演练</button>
+          <button type="button" class="qz-mini-btn danger" data-qz-action="lb-reset">清空本场</button>
         </div>
       </div>
 
       <div class="qz-kpi-grid">
-        <div class="qz-kpi"><span>参与人数</span><strong>${b.participantCount}</strong></div>
-        <div class="qz-kpi"><span>平均得分</span><strong>${b.participantCount > 0 ? b.avgScore : '--'}</strong></div>
-        <div class="qz-kpi"><span>满分人数</span><strong>${b.fullScoreCount}</strong></div>
-        <div class="qz-kpi"><span>最快满分</span><strong>${b.fastestFullSec ? formatDuration(b.fastestFullSec) : '--'}</strong></div>
+        <div class="qz-kpi is-featured">
+          <span class="qz-kpi-label">满分登榜人数</span>
+          <strong class="qz-kpi-val accent">${b.fullScoreCount}<small>人</small></strong>
+          <span class="qz-kpi-sub">${b.participantCount > 0 ? `满分率 ${perfectRate}%` : '满分 100 分即上榜'}</span>
+        </div>
+        <div class="qz-kpi">
+          <span class="qz-kpi-label">最快满分用时</span>
+          <strong class="qz-kpi-val">${b.fastestFullSec ? formatDuration(b.fastestFullSec) : '--'}</strong>
+          <span class="qz-kpi-sub">满分按用时由短到长排位</span>
+        </div>
+        <div class="qz-kpi">
+          <span class="qz-kpi-label">累计参与人数</span>
+          <strong class="qz-kpi-val">${b.participantCount}<small>人</small></strong>
+          <span class="qz-kpi-sub">累计提交 ${b.totalSubmissions} 份答卷</span>
+        </div>
+        <div class="qz-kpi">
+          <span class="qz-kpi-label">全场平均得分</span>
+          <strong class="qz-kpi-val">${b.participantCount > 0 ? b.avgScore : '--'}</strong>
+          <span class="qz-kpi-sub">满分 100 分 · 每题 20 分</span>
+        </div>
       </div>
 
+      <div class="qz-section-eyebrow">
+        <span>满分极速前三甲</span>
+        <small>仅展示 100 分全对同学 · 按完成用时由短到长排位</small>
+      </div>
       <div class="qz-podium">${podiumHtml}</div>
-      <div class="qz-lb-panel">${tableHtml}</div>
+
+      <div class="qz-lb-panel">
+        <div class="qz-lb-head">
+          <div class="qz-lb-title-group">
+            <h3>${isPerf ? '满分荣誉名录' : '全部答卷记录（内部复核）'}</h3>
+            <div class="qz-segmented" role="tablist" aria-label="榜单筛选">
+              <button type="button" class="qz-seg-btn ${isPerf ? 'active' : ''}" data-qz-filter="perfect">仅看满分 <em>${perfectList.length}</em></button>
+              <button type="button" class="qz-seg-btn ${!isPerf ? 'active' : ''}" data-qz-filter="all">全部答卷 <em>${b.rankings.length}</em></button>
+            </div>
+          </div>
+          <input
+            id="qz-search-input"
+            class="qz-search"
+            type="search"
+            placeholder="搜索姓名或党小组…"
+            value="${escapeHtml(this.searchKeyword)}"
+          />
+        </div>
+        ${tableHtml}
+      </div>
+
       ${weakHtml}
     `;
   }
 
   _renderLeaderboardOnly() {
     const slot = this.root.querySelector('#qz-leaderboard-slot');
-    if (slot) {
-      slot.innerHTML = this._renderLeaderboardHtml();
+    if (!slot) return;
+    const activeEl = document.activeElement;
+    const keepFocus = activeEl && activeEl.id === 'qz-search-input';
+    const selPos = keepFocus ? activeEl.selectionStart : null;
+    slot.innerHTML = this._renderLeaderboardHtml();
+    if (keepFocus) {
+      const inp = slot.querySelector('#qz-search-input');
+      if (inp) {
+        inp.focus();
+        if (selPos != null) inp.setSelectionRange(selPos, selPos);
+      }
     }
   }
 
@@ -292,7 +411,7 @@ export class QuizTheater {
             <div class="qz-result-title">${verdict}</div>
             <p>每一道史实背后，都是平均年龄不到二十岁的红军战士用生命走出的道路。点击右侧按钮可再随机抽取 5 道新题。</p>
           </div>
-          <button type="button" class="ex-btn-primary" data-qz-action="redraw">↻ 重新随机抽 5 题</button>
+          <button type="button" class="qz-primary-btn" data-qz-action="redraw">重新随机抽 5 题</button>
         </div>
       `
       : '';
@@ -350,15 +469,15 @@ export class QuizTheater {
     return `
       <div class="qz-progress-row">
         <span>当前演示作答进度：<b>${answeredCount} / 5</b></span>
-        <button type="button" class="qz-redraw-link" data-qz-action="redraw">↻ 换一组随机 5 题</button>
+        <button type="button" class="qz-redraw-link" data-qz-action="redraw">换一组随机 5 题</button>
       </div>
       ${resultBanner}
       <div class="qz-list">${questionsHtml}</div>
       <div class="qz-footer-actions">
         ${
           this.submitted
-            ? `<button type="button" class="ex-btn-primary lg" data-qz-action="redraw">↻ 再来一轮（随机抽 5 题）</button>`
-            : `<button type="button" class="ex-btn-primary lg" data-qz-action="submit" ${
+            ? `<button type="button" class="qz-primary-btn lg" data-qz-action="redraw">再来一轮（随机抽 5 题）</button>`
+            : `<button type="button" class="qz-primary-btn lg" data-qz-action="submit" ${
                 answeredCount < 5 ? 'data-incomplete="1"' : ''
               }>提交演示答卷并查看解析（已答 ${answeredCount}/5）</button>`
         }
@@ -372,33 +491,39 @@ export class QuizTheater {
 
     this.root.innerHTML = `
       <header class="qz-topbar">
-        <div class="qz-brand">
-          <span class="lb-seal"></span>
-          <span>铁血长征 · 随堂测验与实时排名</span>
-        </div>
-        <div class="qz-top-actions">
-          <a class="ex-btn-ghost" href="${adminUrl}" target="_blank" rel="noopener">↗ 独立管理员页</a>
-          <button type="button" class="ex-btn-ghost" data-qz-action="exhibition">← 实物展厅</button>
-          <button type="button" class="ex-btn-ghost" data-qz-action="cinema">▶ 3D 纪录片</button>
+        <div class="qz-topbar-inner">
+          <div class="qz-brand">
+            <span class="qz-seal" aria-hidden="true"></span>
+            <div class="qz-brand-text">
+              <span class="qz-brand-title">铁血长征 · 随堂测验荣誉榜</span>
+              <span class="qz-brand-sub">题库共 ${QUIZ_BANK.length} 题 · 随机抽取 5 题</span>
+            </div>
+          </div>
+          <div class="qz-top-actions">
+            <a class="qz-nav-btn" href="${adminUrl}" target="_blank" rel="noopener">独立管理员页</a>
+            <button type="button" class="qz-nav-btn" data-qz-action="exhibition">← 实物展厅</button>
+            <button type="button" class="qz-nav-btn accent" data-qz-action="cinema">▶ 3D 纪录片</button>
+          </div>
         </div>
       </header>
 
       <div class="qz-layout">
         <section class="qz-main">
           <div class="qz-hero">
-            <div class="qz-kicker">入党积极分子专题互动验收 · 题库共 ${QUIZ_BANK.length} 题 · 随机抽取 5 题</div>
-            <h1>长征史实与精神随堂测验</h1>
+            <div class="qz-hero-copy">
+              <h1>长征史实与精神随堂测验</h1>
+            </div>
             <div class="qz-mode-tabs" role="tablist">
               <button
                 type="button"
                 class="qz-mode-tab ${this.activeTab === 'leaderboard' ? 'active' : ''}"
                 data-qz-tab="leaderboard"
-              >🏆 实时排行榜（管理员端）</button>
+              >满分荣誉榜</button>
               <button
                 type="button"
                 class="qz-mode-tab ${this.activeTab === 'practice' ? 'active' : ''}"
                 data-qz-tab="practice"
-              >📝 本机演示随机 5 题</button>
+              >本机演示随机 5 题</button>
             </div>
           </div>
 
@@ -411,33 +536,48 @@ export class QuizTheater {
 
         <aside class="qz-side">
           <div class="qz-qr-panel">
-            <div class="qz-kicker">课堂大屏互动 · 独立极速扫码页</div>
-            <h3>手机扫码答题（仅答题页）</h3>
+            <span class="qz-qr-eyebrow">手机扫码 · 随堂答题</span>
+            <h3>参与长征党史测验</h3>
+            <p class="qz-qr-tip">随机抽取 5 题 · 满分 100 分自动荣登荣誉榜</p>
             <div class="qz-qr-frame">
               <img id="quiz-qr-img" src="${this.qrDataUrl}" alt="扫码答题二维码" />
             </div>
-            <p class="qz-qr-tip">扫码直达极速独立答题页（gzip 仅约 14KB，无展厅/纪录片/后台路由），填写姓名完成随机 5 题后，左侧大屏 3 秒内自动更新排名。</p>
             <div class="qz-qr-link-box" id="quiz-qr-url-box">${escapeHtml(shareUrl)}</div>
-            <div class="qz-side-btns">
-              <button type="button" class="ex-btn-ghost full" data-qz-action="copy">复制学生扫码链接</button>
-              <button type="button" class="ex-btn-ghost full" data-qz-action="set-lan-url">⚙ 切换局域网扫码地址</button>
-            </div>
+            <button type="button" class="qz-primary-btn full" data-qz-action="copy">复制答题链接</button>
+
+            <details class="qz-adv-drawer">
+              <summary>切换局域网 / 自定义扫码地址</summary>
+              <div class="qz-custom-row">
+                <label for="qz-custom-url">如使用教室局域网服务，可填 http://本机IP:8088/quiz.html</label>
+                <input
+                  id="qz-custom-url"
+                  class="qz-custom-input"
+                  type="url"
+                  value="${escapeHtml(shareUrl)}"
+                  placeholder="https://conceal123456.github.io/long-march-exhibition/quiz.html"
+                />
+                <div class="qz-custom-btns">
+                  <button type="button" class="qz-mini-btn" style="flex:1;" data-qz-action="apply-lan-url">更新二维码</button>
+                  <button type="button" class="qz-mini-btn" data-qz-action="reset-lan-url">恢复默认</button>
+                </div>
+              </div>
+            </details>
           </div>
         </aside>
       </div>
 
-      <!-- 内置清空排行榜确认弹窗（替代浏览器原生 prompt，防止被拦截） -->
+      <!-- 内置清空确认弹窗 -->
       <div class="qz-modal" id="qz-reset-modal" aria-hidden="true">
         <div class="qz-modal-backdrop" data-qz-action="close-modal"></div>
         <div class="qz-modal-box" role="dialog" aria-modal="true">
-          <div class="qz-kicker">管理员操作确认</div>
-          <h3>确认清空本场全部排行榜？</h3>
-          <p>请输入管理员口令（默认 1934）并确认。清空后所有大屏与手机端实时排名将在 3 秒内归零。</p>
+          <div class="qz-modal-kicker">操作确认</div>
+          <h3>清空本场全部测验记录？</h3>
+          <p>请输入管理员口令（默认 1934）并确认。清空后所有终端将在 3 秒内同步归零。</p>
           <input id="qz-reset-pass" class="qz-modal-input" type="password" value="1934" placeholder="管理员口令（默认 1934）" />
           <div class="qz-modal-err" id="qz-reset-err"></div>
           <div class="qz-modal-btns">
             <button type="button" class="qz-mini-btn" data-qz-action="close-modal">取消</button>
-            <button type="button" class="qz-mini-btn danger" id="qz-confirm-reset-btn" data-qz-action="confirm-reset">确认立即清空</button>
+            <button type="button" class="qz-mini-btn danger solid" id="qz-confirm-reset-btn" data-qz-action="confirm-reset">确认清空</button>
           </div>
         </div>
       </div>
@@ -452,7 +592,24 @@ export class QuizTheater {
     if (this._bound) return;
     this._bound = true;
 
+    this.root.addEventListener('input', (e) => {
+      if (e.target.id === 'qz-search-input') {
+        this.searchKeyword = e.target.value || '';
+        this._renderLeaderboardOnly();
+      }
+    });
+
     this.root.addEventListener('click', async (e) => {
+      const filterBtn = e.target.closest('[data-qz-filter]');
+      if (filterBtn) {
+        const nextMode = filterBtn.dataset.qzFilter;
+        if (nextMode === 'perfect' || nextMode === 'all') {
+          this.viewMode = nextMode;
+          this._renderLeaderboardOnly();
+        }
+        return;
+      }
+
       const tabBtn = e.target.closest('[data-qz-tab]');
       if (tabBtn) {
         const next = tabBtn.dataset.qzTab;
@@ -498,45 +655,38 @@ export class QuizTheater {
         this.onLaunchCinema?.();
       } else if (act === 'copy') {
         navigator.clipboard?.writeText(getQuizShareUrl()).then(() => {
-          actBtn.textContent = '✓ 已复制学生扫码链接';
+          actBtn.textContent = '✓ 已复制答题链接';
           setTimeout(() => {
-            actBtn.textContent = '复制学生扫码链接';
+            actBtn.textContent = '复制答题链接';
           }, 1800);
         });
-      } else if (act === 'set-lan-url') {
-        const cur = getQuizShareUrl();
-        const val = window.prompt(
-          '若教室手机访问 GitHub 较慢，可双击「启动课堂极速扫码服务.bat」，将终端显示的局域网地址（如 http://192.168.1.8:8088/quiz.html）粘贴到此处；留空则恢复默认线上地址：',
-          cur
-        );
-        if (val === null) return;
-        const trimmed = val.trim();
-        if (!trimmed) {
-          localStorage.removeItem(CUSTOM_QR_STORAGE_KEY);
-        } else if (/^https?:\/\//i.test(trimmed)) {
-          localStorage.setItem(CUSTOM_QR_STORAGE_KEY, trimmed);
-        } else {
-          alert('地址必须以 http:// 或 https:// 开头');
+      } else if (act === 'apply-lan-url') {
+        const inp = this.root.querySelector('#qz-custom-url');
+        const nextUrl = (inp?.value || '').trim();
+        if (!/^https?:\/\//i.test(nextUrl)) {
+          this._toast('地址必须以 http:// 或 https:// 开头', true);
           return;
         }
+        localStorage.setItem(CUSTOM_QR_STORAGE_KEY, nextUrl);
         this._initQr();
+        this._toast('已更新扫码二维码');
+      } else if (act === 'reset-lan-url') {
+        localStorage.removeItem(CUSTOM_QR_STORAGE_KEY);
+        this._initQr();
+        this._toast('已恢复默认扫码地址');
       } else if (act === 'lb-refresh') {
         await this._refreshBoard();
-        this._toast('已刷新最新实时排行榜');
+        this._toast('已刷新最新荣誉榜');
       } else if (act === 'lb-export') {
         if (this.board.rankings.length === 0) {
-          this._toast('当前排行榜尚无记录可导出', true);
+          this._toast('当前尚无记录可导出', true);
           return;
         }
         exportRankingsToCsv(this.board.rankings);
-        this._toast('已导出 CSV 成绩单');
+        this._toast('已导出全部成绩 CSV');
       } else if (act === 'lb-demo') {
-        const samples = [
-          { name: '林晨', group: '第一党小组', score: 100, correct: 5, durationSec: 25 },
-          { name: '周明远', group: '计科2301', score: 80, correct: 4, durationSec: 34 },
-          { name: '陈思琪', group: '第二党小组', score: 100, correct: 5, durationSec: 38 },
-        ];
-        const pick = samples[Math.floor(Math.random() * samples.length)];
+        const pick = DEMO_SAMPLES[this.demoCursor % DEMO_SAMPLES.length];
+        this.demoCursor += 1;
         const suffix = Math.floor(Math.random() * 90 + 10);
         actBtn.disabled = true;
         await submitQuizResult({
@@ -550,7 +700,11 @@ export class QuizTheater {
         });
         actBtn.disabled = false;
         await this._refreshBoard();
-        this._toast('已添加 1 条彩排模拟记录');
+        this._toast(
+          pick.score === 100
+            ? `已模拟 1 条满分记录（${pick.durationSec}秒），已登荣誉榜`
+            : '已模拟 1 条 80 分记录（已计入统计，未展示在满分榜）'
+        );
       } else if (act === 'lb-reset') {
         this._setResetModal(true);
       } else if (act === 'close-modal') {
@@ -567,7 +721,7 @@ export class QuizTheater {
         const res = await resetLeaderboard(code);
         if (confirmBtn) {
           confirmBtn.disabled = false;
-          confirmBtn.textContent = '确认立即清空';
+          confirmBtn.textContent = '确认清空';
         }
         if (!res.ok) {
           if (errEl) errEl.textContent = res.error || '清空失败，请检查口令或网络';
@@ -588,7 +742,7 @@ export class QuizTheater {
         };
         this._renderLeaderboardOnly();
         await this._refreshBoard();
-        this._toast('✓ 本场排行榜已清空，可开启新一轮测验');
+        this._toast('✓ 本场测验记录已清空');
       }
     });
   }

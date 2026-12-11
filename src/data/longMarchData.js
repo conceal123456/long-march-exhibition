@@ -98,7 +98,7 @@ export const STATIONS = [
     elevIndex: 4,
     isHighlight: true,
     specialMode: 'wargame-xiangjiang',
-    specialBadge: '★ 核心战役 · 3D 合围兵棋推演',
+    specialBadge: '核心战役 · 3D 合围兵棋推演',
     specialBtnText: '进入 3D 湘江合围兵棋',
     camOffset: { x: 8, y: 18, z: 22 },
     vs: {
@@ -192,7 +192,7 @@ export const STATIONS = [
     elevIndex: 12,
     isHighlight: true,
     specialMode: 'wargame-chishui',
-    specialBadge: '★ 核心战役 · 4 步动态兵棋推演',
+    specialBadge: '核心战役 · 4 步动态兵棋推演',
     specialBtnText: '进入 3D 四渡赤水推演',
     camOffset: { x: 6, y: 15, z: 16 },
     vs: {
@@ -285,7 +285,7 @@ export const STATIONS = [
     elevIndex: 20,
     isHighlight: true,
     specialMode: 'diorama-luding',
-    specialBadge: '★ 核心模型 · 3D 泸定桥微缩展台',
+    specialBadge: '核心模型 · 3D 泸定桥微缩展台',
     specialBtnText: '进入 3D 泸定桥微缩模型',
     camOffset: { x: 10, y: 18, z: 18 },
     vs: {
@@ -333,7 +333,7 @@ export const STATIONS = [
     elevIndex: 23,
     isHighlight: true,
     specialMode: 'diorama-jiajin',
-    specialBadge: '★ 核心模型 · 3D 4114m 雪峰模型',
+    specialBadge: '核心模型 · 3D 4114m 雪峰模型',
     specialBtnText: '进入 3D 夹金山雪峰模型',
     camOffset: { x: 11, y: 24, z: 18 },
     vs: {

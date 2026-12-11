@@ -1,5 +1,7 @@
 import './styles/cinema.css';
 import './styles/immersive-3d.css';
+import './styles/refinement.css';
+import './styles/deck-v11.css';
 import { STORYBOARD } from './data/storyboard.js';
 import { STATIONS, DUAL_PROFILE } from './data/longMarchData.js';
 import { CinemaStage } from './engine/CinemaStage.js';
@@ -49,6 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let drawerOpen = false;
   let inFreeTerrain = false;
   let inPaintingLayer = false;
+  let currentSubtitleText = '';
 
   const curtain = document.getElementById('title-curtain');
   const btnPlayFilm = document.getElementById('btn-play-film');
@@ -268,6 +271,28 @@ document.addEventListener('DOMContentLoaded', () => {
     paintingLayer.setAttribute('aria-hidden', 'true');
   }
 
+  /** 字幕统一出口：换句时只做一次轻柔上浮，避免整段文字频闪。 */
+  function setSubtitle(cue) {
+    if (!cue || !cue.text) {
+      currentSubtitleText = '';
+      subtitleWrap.classList.remove('visible');
+      subtitleScrim.classList.remove('visible');
+      subtitleText.classList.remove('cue-in');
+      return;
+    }
+
+    if (cue.text !== currentSubtitleText) {
+      currentSubtitleText = cue.text;
+      subtitleText.textContent = cue.text;
+      subtitleText.classList.remove('cue-in');
+      // 强制回流，让同一句连续显示时不会重复播放动画
+      void subtitleText.offsetWidth;
+      subtitleText.classList.add('cue-in');
+    }
+    subtitleWrap.classList.add('visible');
+    subtitleScrim.classList.add('visible');
+  }
+
   function getActiveSegmentIdx(ch, elapsedSec) {
     let idx = 0;
     for (let i = 0; i < ch.segments.length; i++) {
@@ -410,14 +435,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const [t0, t1] = ch.titleShow;
     filmTitleCard.classList.toggle('visible', !inFreeTerrain && startOffsetSec >= t0 && startOffsetSec <= t1);
     const activeCue = ch.subtitles.find((s) => startOffsetSec >= s.t0 && startOffsetSec <= s.t1);
-    if (activeCue) {
-      subtitleText.textContent = activeCue.text;
-      subtitleWrap.classList.add('visible');
-      subtitleScrim.classList.add('visible');
-    } else {
-      subtitleWrap.classList.remove('visible');
-      subtitleScrim.classList.remove('visible');
-    }
+    setSubtitle(activeCue || null);
 
     audio.setMood(ch.mood);
     if (autoPlayAudio) {
@@ -534,14 +552,7 @@ document.addEventListener('DOMContentLoaded', () => {
     scrubberFill.style.width = `${Math.min(100, ((elapsedBefore + chapterElapsed) / totalFilmSec) * 100).toFixed(2)}%`;
 
     const activeCue = ch.subtitles.find((s) => chapterElapsed >= s.t0 && chapterElapsed <= s.t1);
-    if (activeCue) {
-      if (subtitleText.textContent !== activeCue.text) subtitleText.textContent = activeCue.text;
-      subtitleWrap.classList.add('visible');
-      subtitleScrim.classList.add('visible');
-    } else {
-      subtitleWrap.classList.remove('visible');
-      subtitleScrim.classList.remove('visible');
-    }
+    setSubtitle(activeCue || null);
 
     const [t0, t1] = ch.titleShow;
     const showTitle = !inFreeTerrain && chapterElapsed >= t0 && chapterElapsed <= t1;
@@ -571,7 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   btnMute.addEventListener('click', () => {
     const muted = audio.toggleMute();
-    btnMute.textContent = muted ? '🔇 静音' : '🔊 音效';
+    btnMute.textContent = muted ? '取消静音' : '音效';
   });
   btnArchive.addEventListener('click', () => setArchiveOpen(!drawerOpen));
   btnOpenVr?.addEventListener('click', () => enterVrView(0, false));

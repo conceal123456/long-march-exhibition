@@ -1,12 +1,12 @@
 /**
- * 全 6 章 + 结语统一暗金玻璃视觉剧场控制器（以第 5 章雪山草地卡片为统一母版）
+ * 全 6 章 + 结语统一「军史档案鎏金玻璃」态势考据卡控制器
  * 严格位于 L3 安全区 (top >= 84px, bottom >= 152px)，绝不遮挡字幕与底栏导航：
- * 1. 第 1 章 · 于都夜渡：86,000 vs 500,000+ 出发敌我对比 + 轻装夜渡史实数据
- * 2. 第 2 章 · 血战湘江：300 蓝格 vs 86 红格等比兵力矩阵 + 踩点 56 格逐排熄灭 (86,000 -> 30,000+)
- * 3. 第 3 章 · 四渡赤水：3 万 vs 40 万 (1:13.3) 比例条 + 精炼 SVG 四渡态势图
- * 4. 第 4 章 · 飞夺泸定桥：右侧浮空玻璃卡 + 博物馆建筑工程级大渡河 V 谷/桥亭/13 根铁索 SVG 剖面 + 22 勇士突击轨迹
- * 5. 第 5 章 · 雪山草地：4,114m 海拔垂直剖面 + 生理极限 2×2 数据格
- * 6. 第 6 章 · 会宁会师与结语：前半段三大主力三路会师图例卡 -> 后半段庄重结语收官卡
+ * 1. 第 1 章 · 于都夜渡：86,000 vs 500,000+ 同轴比例压迫带 + 2×2 史实铭牌 + 浮桥手记
+ * 2. 第 2 章 · 血战湘江：同轴 30 万三路围堵标尺 vs 8.6 万折损动态条 + 86 枚千人星火灯阵 + 敌我双栏战力卡
+ * 3. 第 3 章 · 四渡赤水：3 万 vs 40 万 (1:13.3) 比例带 + 暗金微雕四渡态势图 + 纵轴四步推演
+ * 4. 第 4 章 · 飞夺泸定桥：博物馆建筑工程级大渡河 V 谷/桥亭/13 根铁索 SVG 剖面 + 22 勇士突击轨迹
+ * 5. 第 5 章 · 雪山草地：4,114m 海拔垂直剖面 + 生理极限 2×2 铭牌
+ * 6. 第 6 章 · 会宁会师与结语：前半段三大主力三路会师态势卡 -> 后半段庄重结语收官卡
  */
 export class VisualTheaters {
   constructor(rootEl, { onOpenQuiz } = {}) {
@@ -16,6 +16,9 @@ export class VisualTheaters {
     this.xjCells = [];
     this.xjNumberEl = null;
     this.xjRedLabelEl = null;
+    this.xjBeaconStatusEl = null;
+    this.xjBarAliveEl = null;
+    this.xjScaleHintEl = null;
     this.xjLossCount = -1;
     this.csStepEls = [];
     this.csPaths = [];
@@ -31,6 +34,11 @@ export class VisualTheaters {
     this.root.className = 'visual-theater-root';
     this.root.innerHTML = '';
     this.xjCells = [];
+    this.xjNumberEl = null;
+    this.xjRedLabelEl = null;
+    this.xjBeaconStatusEl = null;
+    this.xjBarAliveEl = null;
+    this.xjScaleHintEl = null;
     this.xjLossCount = -1;
   }
 
@@ -41,18 +49,23 @@ export class VisualTheaters {
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">战略转移启程 · 江西瑞金 / 于都河</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>档案 · 壹</span>
+            <span class="tp-loc">江西瑞金 / 于都河 · 1934.10</span>
+          </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num"><span class="tp-num-mono">86,000</span> <span class="vs-soft">对阵</span> <span class="tp-num-mono">500,000+</span></strong>
-            <span class="tp-ratio-badge">围剿 1 : 5.8</span>
+            <span class="tp-ratio-badge crimson">围剿 1 : 5.8</span>
           </div>
         </div>
 
         <div class="ratio-bar-block">
           <div class="rb-track">
             <div class="rb-red" style="width:14.7%"></div>
+            <div class="rb-gap"></div>
             <div class="rb-blue" style="width:85.3%"></div>
           </div>
           <div class="rb-labels">
@@ -62,7 +75,7 @@ export class VisualTheaters {
         </div>
 
         <div class="metric-grid-2x2">
-          <div class="metric-cell">
+          <div class="metric-cell accent-gold">
             <span class="mc-label">出发时间与地点</span>
             <strong class="mc-val gold"><span class="mc-num">1934.10</span> · 瑞金</strong>
           </div>
@@ -74,7 +87,7 @@ export class VisualTheaters {
             <span class="mc-label">全军武器装备</span>
             <strong class="mc-val"><span class="mc-num">3.3</span> 万支步枪</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-red">
             <span class="mc-label">单兵行军装具</span>
             <strong class="mc-val red">单衣草鞋</strong>
           </div>
@@ -87,61 +100,96 @@ export class VisualTheaters {
     `;
   }
 
-  /** 第 2 章 · 血战湘江：300 蓝格 vs 86 红格等比兵力矩阵 + 56 格踩点熄灭 */
+  /** 第 2 章 · 血战湘江：同轴 30 万三路围堵标尺 + 86 枚千人星火灯阵（56 枚逐排熄灭）+ 双栏战力卡 */
   showXiangjiangIsotype() {
     if (this.activeType === 'xiangjiang') return;
     this.activeType = 'xiangjiang';
     this.xjLossCount = -1;
 
-    const blueSquares = Array.from({ length: 300 }, () => '<i class="iso-cell blue"></i>').join('');
-    const redSquares = Array.from({ length: 86 }, (_, i) => `<i class="iso-cell red" data-i="${i}"></i>`).join('');
+    const redBeacons = Array.from(
+      { length: 86 },
+      (_, i) => `<i class="xj-beacon" data-i="${i}"></i>`
+    ).join('');
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter tp-xiangjiang">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">湘江战役 · 敌我兵力等比矩阵（每格 = 1,000 人）</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>档案 · 贰</span>
+            <span class="tp-loc">湘江第四道封锁线 · 1934.11</span>
+          </div>
           <div class="tp-headline-row">
             <strong id="xj-live-headline" class="tp-big-num">出发 <span class="tp-num-mono">86,000</span> 人</strong>
-            <span class="tp-ratio-badge">敌我 3.5 : 1</span>
+            <span class="tp-ratio-badge crimson">敌我 3.5 : 1</span>
           </div>
         </div>
 
-        <div class="iso-block">
-          <div class="iso-meta">
-            <span class="c-blue">国民党围堵重兵 · 湘 / 桂 / 中央军</span>
-            <span class="c-blue tp-num-mono">300,000 人 (300 格)</span>
+        <!-- 同轴兵力压迫标尺（0 — 300,000 人等比） -->
+        <div class="xj-scale-section">
+          <div class="xj-ruler" aria-hidden="true">
+            <span>0</span><span>10万</span><span>20万</span><span>30万</span>
           </div>
-          <div class="iso-grid blue-grid">${blueSquares}</div>
+
+          <div class="xj-force-row">
+            <div class="xj-force-head">
+              <span class="xj-force-title c-blue"><i class="xj-dot blue"></i>国民党围堵重兵</span>
+              <span class="xj-force-num c-blue tp-num-mono">300,000 人</span>
+            </div>
+            <div class="xj-enemy-track" title="国民党围堵兵力约 30 万人（湘军、桂军、中央军三面合围）">
+              <span class="xj-seg seg-xiang" style="width:31%"><em>湘军</em></span>
+              <span class="xj-seg seg-gui" style="width:29%"><em>桂军</em></span>
+              <span class="xj-seg seg-central" style="width:40%"><em>中央军主力</em></span>
+            </div>
+          </div>
+
+          <div class="xj-force-row">
+            <div class="xj-force-head">
+              <span class="xj-force-title c-red"><i class="xj-dot red"></i>中央红军主力</span>
+              <span id="xj-red-count-label" class="xj-force-num c-red tp-num-mono">86,000 人</span>
+            </div>
+            <div class="xj-red-track-wrap">
+              <div class="xj-red-origin-span" style="width:28.67%">
+                <div id="xj-bar-alive" class="xj-red-alive" style="width:100%"></div>
+              </div>
+              <span id="xj-scale-hint" class="xj-scale-hint">占敌军兵力 28.7%</span>
+            </div>
+          </div>
         </div>
 
-        <div class="iso-block">
-          <div class="iso-meta">
-            <span class="c-red">中央红军主力 · 突破第四道封锁线</span>
-            <span id="xj-red-count-label" class="c-red tp-num-mono">86,000 人 (86 格)</span>
+        <!-- 八十六枚千人星火灯阵（每枚 = 1,000 名红军将士，随旁白熄灭 56 枚） -->
+        <div class="xj-beacon-panel">
+          <div class="xj-beacon-head">
+            <span class="xj-beacon-title">红军千人星火阵 <small>每枚 = 1,000 人</small></span>
+            <span id="xj-beacon-status" class="xj-beacon-status tp-num-mono">86 / 86 在列</span>
           </div>
-          <div class="iso-grid red-grid">${redSquares}</div>
+          <div class="xj-beacon-grid">${redBeacons}</div>
         </div>
 
-        <div class="equip-compare-table">
-          <div class="eq-row">
-            <span class="eq-tag blue">敌军配置</span>
-            <span class="eq-text">德械师与中央军主力 · 重炮阵地 · 战机低空轮番空袭浮桥</span>
+        <!-- 敌我装备双栏对比卡 -->
+        <div class="xj-duel-grid">
+          <div class="xj-duel-card blue">
+            <div class="xj-duel-tag">敌军配置 · 30万</div>
+            <p class="xj-duel-copy">德械师与中央军主力，重炮压制、战机低空轰炸浮桥。</p>
           </div>
-          <div class="eq-row">
-            <span class="eq-tag red">红军条件</span>
-            <span class="eq-text">步枪土枪为主 · 人均不足百发弹药 · 无防空火力 · 携带笨重辎重</span>
+          <div class="xj-duel-card red">
+            <div class="xj-duel-tag">红军条件 · 8.6万</div>
+            <p class="xj-duel-copy">步枪土枪为主，人均弹药不足百发，无防空且携重辎。</p>
           </div>
         </div>
       </div>
     `;
 
-    this.xjCells = Array.from(this.root.querySelectorAll('.iso-cell.red'));
+    this.xjCells = Array.from(this.root.querySelectorAll('.xj-beacon'));
     this.xjNumberEl = document.getElementById('xj-live-headline');
     this.xjRedLabelEl = document.getElementById('xj-red-count-label');
+    this.xjBeaconStatusEl = document.getElementById('xj-beacon-status');
+    this.xjBarAliveEl = document.getElementById('xj-bar-alive');
+    this.xjScaleHintEl = document.getElementById('xj-scale-hint');
   }
 
-  /** 精准踩点推进湘江红格熄灭：progress in [0, 1] 对应 0 -> 56 格逐排化为冷灰空框 */
+  /** 精准踩点推进湘江红军星火熄灭：progress in [0, 1] 对应 0 -> 56 枚逐排化为冷灰蚀刻轮廓 */
   updateXiangjiangAttrition(attritionProgress) {
     if (this.activeType !== 'xiangjiang') return;
     const p = Math.max(0, Math.min(1, attritionProgress));
@@ -149,18 +197,45 @@ export class VisualTheaters {
 
     if (lost !== this.xjLossCount) {
       this.xjLossCount = lost;
+      const alive = 86 - lost;
+
       for (let i = 0; i < this.xjCells.length; i++) {
-        this.xjCells[i].classList.toggle('lost', i >= 86 - lost);
+        this.xjCells[i].classList.toggle('lost', i >= alive);
       }
+
+      if (this.xjBarAliveEl) {
+        const alivePct = Math.max(34.88, (alive / 86) * 100);
+        this.xjBarAliveEl.style.width = `${alivePct.toFixed(2)}%`;
+      }
+
       if (lost === 0) {
         this.xjNumberEl.innerHTML = '出发 <span class="tp-num-mono">86,000</span> 人';
-        this.xjRedLabelEl.textContent = '86,000 人 (86 格)';
+        this.xjRedLabelEl.textContent = '86,000 人';
+        if (this.xjScaleHintEl) {
+          this.xjScaleHintEl.textContent = '占敌军兵力 28.7%';
+          this.xjScaleHintEl.classList.remove('critical');
+        }
+        if (this.xjBeaconStatusEl) {
+          this.xjBeaconStatusEl.textContent = '86 / 86 在列';
+          this.xjBeaconStatusEl.classList.remove('critical');
+        }
       } else {
         const rem = 86000 - lost * 1000;
         const remText = lost >= 56 ? '30,000+' : rem.toLocaleString();
+        const vsEnemyPct = ((rem / 300000) * 100).toFixed(1);
         this.xjNumberEl.innerHTML = `<span class="dim-origin tp-num-mono">86,000</span> <span class="arrow-sep">→</span> <span class="accent-drop tp-num-mono">${remText}</span>`;
         this.xjRedLabelEl.textContent =
-          lost >= 56 ? '锐减至 30,000+ 人 (56 格折损)' : `存留约 ${rem.toLocaleString()} 人 (折损 ${lost} 格)`;
+          lost >= 56 ? '锐减至 30,000+ 人' : `存留约 ${rem.toLocaleString()} 人`;
+        if (this.xjScaleHintEl) {
+          this.xjScaleHintEl.textContent =
+            lost >= 56 ? '仅余敌军 10.0% · 折损超半数' : `仅余敌军 ${vsEnemyPct}%`;
+          this.xjScaleHintEl.classList.add('critical');
+        }
+        if (this.xjBeaconStatusEl) {
+          this.xjBeaconStatusEl.textContent =
+            lost >= 56 ? '30 / 86 存留 · 折损 65%' : `${alive} / 86 存留 · 折损 ${lost} 枚`;
+          this.xjBeaconStatusEl.classList.add('critical');
+        }
       }
     }
   }
@@ -172,18 +247,23 @@ export class VisualTheaters {
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">四渡赤水 · 运动战机动态势图（1935.01 — 03）</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>档案 · 叁</span>
+            <span class="tp-loc">赤水河谷运动战 · 1935.01—03</span>
+          </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num"><span class="tp-num-mono">3</span> 万 <span class="vs-soft">对阵</span> <span class="tp-num-mono">40</span> 万</strong>
-            <span class="tp-ratio-badge">悬殊 1 : 13.3</span>
+            <span class="tp-ratio-badge crimson">悬殊 1 : 13.3</span>
           </div>
         </div>
 
         <div class="ratio-bar-block">
           <div class="rb-track">
             <div class="rb-red" style="width:7.5%"></div>
+            <div class="rb-gap"></div>
             <div class="rb-blue" style="width:92.5%"></div>
           </div>
           <div class="rb-labels">
@@ -195,16 +275,16 @@ export class VisualTheaters {
         <div class="tp-svg-wrap">
           <svg viewBox="0 0 420 216" xmlns="http://www.w3.org/2000/svg">
             <path d="M 192 14 C 175 58, 224 92, 198 138 C 180 168, 152 190, 126 208"
-              fill="none" stroke="#346B8C" stroke-width="5.5" stroke-linecap="round" opacity="0.58"/>
-            <text x="144" y="30" fill="#6AA5C9" font-size="11" font-family="Songti SC, serif">赤水河</text>
+              fill="none" stroke="#3B799E" stroke-width="5.5" stroke-linecap="round" opacity="0.62"/>
+            <text x="144" y="30" fill="#7DBAE0" font-size="11" font-family="Songti SC, serif">赤水河</text>
 
-            <g stroke="#3B82B8" stroke-width="1.35" stroke-dasharray="4 3" opacity="0.72" fill="none">
+            <g stroke="#4E94C4" stroke-width="1.35" stroke-dasharray="4 3" opacity="0.76" fill="none">
               <path d="M 96 22 L 136 52"/>
               <path d="M 358 60 L 304 78"/>
               <path d="M 62 122 L 116 118"/>
               <path d="M 342 148 L 274 142"/>
             </g>
-            <g fill="#64B0E2" font-size="9.5" font-family="Songti SC, serif" opacity="0.9">
+            <g fill="#7BC0EB" font-size="9.5" font-family="Songti SC, serif" opacity="0.92">
               <text x="42" y="20">川军南堵（扑空）</text>
               <text x="312" y="50">薛岳重兵（遭歼）</text>
               <text x="16" y="138">滇川西岸合围（扑空）</text>
@@ -217,21 +297,21 @@ export class VisualTheaters {
             <path id="cs-p4" class="cs-step-path" d="M 118 122 Q 214 130 254 168 L 268 204" />
 
             <g fill="#F5F0E6" font-size="10.5" font-family="Songti SC, serif">
-              <circle cx="308" cy="82" r="3.5" fill="#C6A972"/><text x="318" y="86">遵义</text>
-              <circle cx="114" cy="64" r="3.2" fill="#C6A972"/><text x="74" y="68">扎西</text>
-              <circle cx="192" cy="48" r="3" fill="#DF4B4B"/><text x="202" y="42" fill="#E4CFA3">一渡 · 土城</text>
-              <circle cx="204" cy="84" r="3" fill="#DF4B4B"/><text x="214" y="75" fill="#E4CFA3">二渡 · 太平渡</text>
-              <circle cx="198" cy="120" r="3" fill="#DF4B4B"/><text x="120" y="140" fill="#E4CFA3">三渡 · 茅台</text>
-              <circle cx="222" cy="144" r="3" fill="#DF4B4B"/><text x="234" y="150" fill="#E4CFA3">四渡 · 南渡乌江</text>
+              <circle cx="308" cy="82" r="3.5" fill="#D8BA80"/><text x="318" y="86">遵义</text>
+              <circle cx="114" cy="64" r="3.2" fill="#D8BA80"/><text x="74" y="68">扎西</text>
+              <circle cx="192" cy="48" r="3.2" fill="#E3544B"/><text x="202" y="42" fill="#EBD7AE">一渡 · 土城</text>
+              <circle cx="204" cy="84" r="3.2" fill="#E3544B"/><text x="214" y="75" fill="#EBD7AE">二渡 · 太平渡</text>
+              <circle cx="198" cy="120" r="3.2" fill="#E3544B"/><text x="120" y="140" fill="#EBD7AE">三渡 · 茅台</text>
+              <circle cx="222" cy="144" r="3.2" fill="#E3544B"/><text x="234" y="150" fill="#EBD7AE">四渡 · 二郎滩</text>
             </g>
           </svg>
         </div>
 
-        <div class="cs-timeline">
-          <div class="cs-item" data-s="1"><b>一渡</b> 01.29 土城西进扎西</div>
-          <div class="cs-item" data-s="2"><b>二渡</b> 02.18 回师重占遵义</div>
-          <div class="cs-item" data-s="3"><b>三渡</b> 03.16 茅台入川调敌</div>
-          <div class="cs-item" data-s="4"><b>四渡</b> 03.21 骤然南渡乌江</div>
+        <div class="cs-timeline" aria-label="四渡赤水四步推演">
+          <div class="cs-item" data-s="1"><span class="cs-step-no">01</span><span class="cs-step-copy"><b>一渡 · 土城</b><em>01.29 西进扎西</em></span></div>
+          <div class="cs-item" data-s="2"><span class="cs-step-no">02</span><span class="cs-step-copy"><b>二渡 · 太平渡</b><em>02.18 回师遵义</em></span></div>
+          <div class="cs-item" data-s="3"><span class="cs-step-no">03</span><span class="cs-step-copy"><b>三渡 · 茅台</b><em>03.16 佯动川南</em></span></div>
+          <div class="cs-item" data-s="4"><span class="cs-step-no">04</span><span class="cs-step-copy"><b>四渡 · 二郎滩</b><em>03.21 回师 · 03.31 南渡乌江</em></span></div>
         </div>
       </div>
     `;
@@ -255,14 +335,12 @@ export class VisualTheaters {
   }
 
   /**
-   * 第 4 章 · 飞夺泸定桥（彻底重做：统一右侧暗金玻璃卡片 + 博物馆建筑工程级 SVG 剖面）
-   * 精确刻画：V 形峡谷岩壁、东西古建桥亭、4 根扶手索 + 9 根底索悬链线、三段战况分区、大渡河急流与 22 勇士突击轨迹
+   * 第 4 章 · 飞夺泸定桥（博物馆建筑工程级 SVG 剖面 + 22 勇士突击轨迹）
    */
   showLudingBlueprint() {
     if (this.activeType === 'luding') return;
     this.activeType = 'luding';
 
-    // 悬链线坐标参数：桥台锚固 x=64..316 (净跨 252 SVG 单位对应 103.67 米)
     const railChains = [];
     for (let i = 0; i < 4; i++) {
       const y0 = 76 + i * 2.8;
@@ -277,7 +355,6 @@ export class VisualTheaters {
         `<path class="ld-chain deck" d="M 64 ${y0} Q 190 ${(y0 + 21).toFixed(1)} 316 ${y0}" style="animation-delay:${(0.30 + i * 0.05).toFixed(2)}s"/>`
       );
     }
-    // 扶手索至底索的垂向悬吊拉杆
     const tieLinks = [];
     for (let k = 1; k <= 11; k++) {
       const t = k / 12;
@@ -287,23 +364,26 @@ export class VisualTheaters {
       const yBot = 98 + sag * 10.5;
       tieLinks.push(`<line x1="${x.toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${x.toFixed(1)}" y2="${yBot.toFixed(1)}" stroke="rgba(198,169,114,0.34)" stroke-width="0.7"/>`);
     }
-    // 西段残存木板（x=66..108）
     const westPlanks = [];
     for (let px = 68; px <= 106; px += 6) {
       const t = (px - 64) / 252;
       const sag = 4 * t * (1 - t) * 10.5;
       const py = 96 + sag;
-      westPlanks.push(`<rect x="${px}" y="${py.toFixed(1)}" width="3.5" height="12.5" fill="#9E7F52" opacity="0.82"/>`);
+      westPlanks.push(`<rect x="${px}" y="${py.toFixed(1)}" width="3.5" height="12.5" fill="#A8895B" opacity="0.86"/>`);
     }
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">工程剖面档案 · 四川甘孜大渡河泸定桥</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>档案 · 肆</span>
+            <span class="tp-loc">大渡河泸定桥工程剖面 · 1935.05</span>
+          </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num"><span class="tp-num-mono">103.67</span><span class="unit-sm">米</span></strong>
-            <span class="tp-ratio-badge">13 根悬空裸索</span>
+            <span class="tp-ratio-badge crimson">13 根悬空裸索</span>
           </div>
         </div>
 
@@ -311,11 +391,11 @@ export class VisualTheaters {
           <svg viewBox="0 0 380 218" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="ldCliffL" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#2A2622"/>
+                <stop offset="0%" stop-color="#2E2924"/>
                 <stop offset="100%" stop-color="#0D0F14"/>
               </linearGradient>
               <linearGradient id="ldCliffR" x1="1" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#2C2522"/>
+                <stop offset="0%" stop-color="#312724"/>
                 <stop offset="100%" stop-color="#0D0F14"/>
               </linearGradient>
               <linearGradient id="ldFireGlow" x1="0" y1="1" x2="0" y2="0">
@@ -324,83 +404,72 @@ export class VisualTheaters {
                 <stop offset="100%" stop-color="#E88D38" stop-opacity="0"/>
               </linearGradient>
               <linearGradient id="ldRiverGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#244E6B" stop-opacity="0.65"/>
-                <stop offset="100%" stop-color="#0A1824" stop-opacity="0.92"/>
+                <stop offset="0%" stop-color="#285878" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#0A1824" stop-opacity="0.94"/>
               </linearGradient>
             </defs>
 
-            <!-- 顶部净跨精密尺寸标尺 -->
-            <line x1="64" y1="18" x2="316" y2="18" stroke="#C6A972" stroke-width="0.75" opacity="0.75"/>
-            <line x1="64" y1="13" x2="64" y2="23" stroke="#C6A972" stroke-width="0.9"/>
-            <line x1="316" y1="13" x2="316" y2="23" stroke="#C6A972" stroke-width="0.9"/>
-            <text x="190" y="13" fill="#E4CFA3" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">净跨 103.67 米 · 净宽 3.0 米</text>
+            <line x1="64" y1="18" x2="316" y2="18" stroke="#D4B77E" stroke-width="0.75" opacity="0.8"/>
+            <line x1="64" y1="13" x2="64" y2="23" stroke="#D4B77E" stroke-width="0.9"/>
+            <line x1="316" y1="13" x2="316" y2="23" stroke="#D4B77E" stroke-width="0.9"/>
+            <text x="190" y="13" fill="#EBD7AE" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">净跨 103.67 米 · 净宽 3.0 米</text>
 
-            <!-- V 形大渡河峡谷两侧陡峭玄武岩断面 -->
-            <path d="M 0 112 L 64 112 L 72 138 L 94 176 L 118 200 L 0 200 Z" fill="url(#ldCliffL)" stroke="rgba(198,169,114,0.34)" stroke-width="0.8"/>
-            <path d="M 380 112 L 316 112 L 308 138 L 286 176 L 262 200 L 380 200 Z" fill="url(#ldCliffR)" stroke="rgba(220,76,76,0.38)" stroke-width="0.8"/>
-            <!-- 建筑断面斜向岩石剖面纹理线 -->
-            <g stroke="rgba(198,169,114,0.14)" stroke-width="0.65">
+            <path d="M 0 112 L 64 112 L 72 138 L 94 176 L 118 200 L 0 200 Z" fill="url(#ldCliffL)" stroke="rgba(212,183,126,0.38)" stroke-width="0.8"/>
+            <path d="M 380 112 L 316 112 L 308 138 L 286 176 L 262 200 L 380 200 Z" fill="url(#ldCliffR)" stroke="rgba(220,76,76,0.42)" stroke-width="0.8"/>
+            <g stroke="rgba(198,169,114,0.16)" stroke-width="0.65">
               <line x1="8" y1="128" x2="34" y2="112"/><line x1="8" y1="148" x2="58" y2="114"/>
               <line x1="12" y1="170" x2="68" y2="132"/><line x1="22" y1="190" x2="82" y2="154"/>
               <line x1="372" y1="128" x2="346" y2="112"/><line x1="372" y1="148" x2="322" y2="114"/>
               <line x1="368" y1="170" x2="312" y2="132"/><line x1="358" y1="190" x2="298" y2="154"/>
             </g>
 
-            <!-- 西桥头古建桥亭剪影（起飞翘角 + 石砌拱门） -->
             <g>
-              <rect x="20" y="72" width="44" height="40" fill="#171A21" stroke="#C6A972" stroke-width="0.85"/>
-              <path d="M 12 72 Q 22 66 28 56 L 56 56 Q 62 66 70 72 Z" fill="#23201C" stroke="#C6A972" stroke-width="0.85"/>
-              <path d="M 22 56 Q 42 46 62 56 Z" fill="#1C1A18" stroke="#C6A972" stroke-width="0.7"/>
-              <path d="M 35 112 L 35 92 A 7 7 0 0 1 49 92 L 49 112 Z" fill="#090B0F" stroke="rgba(198,169,114,0.45)" stroke-width="0.6"/>
-              <text x="42" y="42" fill="#E4CFA3" font-size="9" text-anchor="middle" font-family="Songti SC, serif">西桥头</text>
+              <rect x="20" y="72" width="44" height="40" fill="#171A21" stroke="#D4B77E" stroke-width="0.85"/>
+              <path d="M 12 72 Q 22 66 28 56 L 56 56 Q 62 66 70 72 Z" fill="#23201C" stroke="#D4B77E" stroke-width="0.85"/>
+              <path d="M 22 56 Q 42 46 62 56 Z" fill="#1C1A18" stroke="#D4B77E" stroke-width="0.7"/>
+              <path d="M 35 112 L 35 92 A 7 7 0 0 1 49 92 L 49 112 Z" fill="#090B0F" stroke="rgba(212,183,126,0.45)" stroke-width="0.6"/>
+              <text x="42" y="42" fill="#EBD7AE" font-size="9" text-anchor="middle" font-family="Songti SC, serif">西桥头</text>
             </g>
 
-            <!-- 东桥堡古建城楼与烈火封锁区 -->
             <g>
               <ellipse cx="308" cy="86" rx="28" ry="26" fill="url(#ldFireGlow)"/>
-              <rect x="316" y="72" width="44" height="40" fill="#241517" stroke="#DF4B4B" stroke-width="0.9"/>
-              <path d="M 310 72 Q 318 66 324 56 L 352 56 Q 358 66 368 72 Z" fill="#2B181A" stroke="#DF4B4B" stroke-width="0.85"/>
-              <path d="M 320 56 Q 340 46 360 56 Z" fill="#221315" stroke="#DF4B4B" stroke-width="0.7"/>
+              <rect x="316" y="72" width="44" height="40" fill="#241517" stroke="#E3544B" stroke-width="0.9"/>
+              <path d="M 310 72 Q 318 66 324 56 L 352 56 Q 358 66 368 72 Z" fill="#2B181A" stroke="#E3544B" stroke-width="0.85"/>
+              <path d="M 320 56 Q 340 46 360 56 Z" fill="#221315" stroke="#E3544B" stroke-width="0.7"/>
               <path d="M 331 112 L 331 92 A 7 7 0 0 1 345 92 L 345 112 Z" fill="#461414" stroke="rgba(239,92,82,0.75)" stroke-width="0.7"/>
-              <!-- 烈火火舌示意 -->
-              <path d="M 284 106 Q 290 88 296 98 Q 302 82 308 94 Q 312 86 315 104 Z" fill="#E86238" opacity="0.78"/>
+              <path d="M 284 106 Q 290 88 296 98 Q 302 82 308 94 Q 312 86 315 104 Z" fill="#E86238" opacity="0.82"/>
               <text x="338" y="42" fill="#F4A0A0" font-size="9" text-anchor="middle" font-family="Songti SC, serif">东桥堡·火墙</text>
             </g>
 
-            <!-- 13 根真实悬链线铁索：4 根扶手索 + 9 根底承重索 + 垂向拉杆 -->
             ${tieLinks.join('')}
             ${railChains.join('')}
             ${deckChains.join('')}
             ${westPlanks.join('')}
 
-            <!-- 22 勇士攀链强攻炽热朱砂突击轨迹（随旁白 15s 推进至东桥堡） -->
             <path id="ld-assault-path" class="ld-assault-trace" d="M 66 96 Q 190 117 314 96" stroke-dasharray="254" stroke-dashoffset="254"/>
             <circle id="ld-assault-dot" cx="66" cy="96" r="3.4" fill="#FFF3E0" stroke="#EF5248" stroke-width="1.8" opacity="0"/>
 
-            <!-- 三段战况精确标注（西段残板 / 中段抽空裸索 / 东段烈火封锁） -->
             <g font-family="Songti SC, serif" font-size="8.5">
-              <text x="86" y="136" fill="#C6A972" text-anchor="middle">残存木板</text>
+              <text x="86" y="136" fill="#D4B77E" text-anchor="middle">残存木板</text>
               <line x1="112" y1="126" x2="270" y2="126" stroke="rgba(228,207,163,0.45)" stroke-width="0.7" stroke-dasharray="3 2"/>
               <text x="191" y="139" fill="#FAF6EE" text-anchor="middle">中段木板抽空 · 仅余十三根光秃铁索</text>
               <text x="294" y="136" fill="#F29898" text-anchor="middle">烈火封锁</text>
             </g>
 
-            <!-- 垂直高度标尺：距水面十余丈 -->
             <g>
-              <line x1="116" y1="118" x2="116" y2="186" stroke="#C6A972" stroke-width="0.75" stroke-dasharray="2 2"/>
-              <line x1="112" y1="118" x2="120" y2="118" stroke="#C6A972" stroke-width="0.8"/>
-              <line x1="112" y1="186" x2="120" y2="186" stroke="#C6A972" stroke-width="0.8"/>
-              <text x="124" y="169" fill="#D8BA80" font-size="8.5" font-family="Songti SC, serif">距急流十余丈</text>
+              <line x1="116" y1="118" x2="116" y2="186" stroke="#D4B77E" stroke-width="0.75" stroke-dasharray="2 2"/>
+              <line x1="112" y1="118" x2="120" y2="118" stroke="#D4B77E" stroke-width="0.8"/>
+              <line x1="112" y1="186" x2="120" y2="186" stroke="#D4B77E" stroke-width="0.8"/>
+              <text x="124" y="169" fill="#E2C58E" font-size="8.5" font-family="Songti SC, serif">距急流十余丈</text>
             </g>
 
-            <!-- 峡谷底大渡河奔涌急流与水纹 -->
             <path d="M 96 188 L 284 188 L 306 218 L 74 218 Z" fill="url(#ldRiverGrad)"/>
-            <g fill="none" stroke="#78B8DF" stroke-linecap="round" opacity="0.62">
+            <g fill="none" stroke="#85C4EA" stroke-linecap="round" opacity="0.65">
               <path d="M 114 195 Q 134 191 154 195 T 194 195 T 234 195 T 268 195" stroke-width="1.1"/>
               <path d="M 104 203 Q 128 199 152 203 T 200 203 T 248 203 T 276 203" stroke-width="0.9" opacity="0.75"/>
               <path d="M 122 211 Q 150 208 178 211 T 234 211 T 264 211" stroke-width="0.75" opacity="0.5"/>
             </g>
-            <text x="190" y="213" fill="#9CD0F0" font-size="8.5" text-anchor="middle" font-family="Songti SC, serif">大渡河峡谷急流</text>
+            <text x="190" y="213" fill="#A4D5F3" font-size="8.5" text-anchor="middle" font-family="Songti SC, serif">大渡河峡谷急流</text>
           </svg>
         </div>
 
@@ -409,7 +478,7 @@ export class VisualTheaters {
             <span class="mc-label">铁索净跨度</span>
             <strong class="mc-val"><span class="mc-num">103.67</span> 米</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-gold">
             <span class="mc-label">悬空裸露铁索</span>
             <strong class="mc-val gold"><span class="mc-num">13</span> 根</strong>
           </div>
@@ -417,7 +486,7 @@ export class VisualTheaters {
             <span class="mc-label">一昼夜急行军</span>
             <strong class="mc-val"><span class="mc-num">240</span> 里</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-red">
             <span class="mc-label">铁索突击勇士</span>
             <strong class="mc-val red"><span class="mc-num">22</span> 名</strong>
           </div>
@@ -434,7 +503,7 @@ export class VisualTheaters {
     }
   }
 
-  /** 随旁白念到“二十二名突击勇士攀链强攻”推进铁索炽热突击轨迹 */
+  /** 随旁白推进铁索炽热突击轨迹 */
   updateLudingAssault(progress) {
     if (this.activeType !== 'luding' || !this.ldAssaultPath || !this.ldAssaultDot) return;
     const p = Math.max(0, Math.min(1, progress));
@@ -449,19 +518,23 @@ export class VisualTheaters {
     }
   }
 
-  /** 第 5 章 · 雪山草地（审美基准母版）：真实海拔垂直剖面 × 生理极限 2×2 */
+  /** 第 5 章 · 雪山草地：真实海拔垂直剖面 × 生理极限 2×2 */
   showJiajinPhysiology() {
     if (this.activeType === 'jiajin') return;
     this.activeType = 'jiajin';
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">自然与生理极限 · 横断山脉雪线剖面</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>档案 · 伍</span>
+            <span class="tp-loc">横断山脉雪线剖面 · 1935.06—08</span>
+          </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num"><span class="tp-num-mono">4,114</span><span class="unit-sm">米</span></strong>
-            <span class="tp-ratio-badge">单衣草鞋 · 徒步翻越</span>
+            <span class="tp-ratio-badge gold">单衣草鞋 · 徒步翻越</span>
           </div>
         </div>
 
@@ -469,8 +542,8 @@ export class VisualTheaters {
           <svg viewBox="0 0 400 182" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="jjArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#9CA6B0" stop-opacity="0.34"/>
-                <stop offset="55%" stop-color="#C43030" stop-opacity="0.14"/>
+                <stop offset="0%" stop-color="#A8B5C2" stop-opacity="0.36"/>
+                <stop offset="55%" stop-color="#C93A3A" stop-opacity="0.16"/>
                 <stop offset="100%" stop-color="#0B0D11" stop-opacity="0"/>
               </linearGradient>
             </defs>
@@ -481,33 +554,33 @@ export class VisualTheaters {
               <line x1="42" y1="108" x2="386" y2="108"/>
               <line x1="42" y1="152" x2="386" y2="152"/>
             </g>
-            <g fill="#A69F93" font-size="9" text-anchor="end" font-family="Georgia, serif">
+            <g fill="#ADA598" font-size="9" text-anchor="end" font-family="Georgia, serif">
               <text x="37" y="25">4500m</text>
               <text x="37" y="65">3000m</text>
               <text x="37" y="111">1500m</text>
               <text x="37" y="155">0m</text>
             </g>
 
-            <rect x="42" y="22" width="344" height="32" fill="rgba(156,166,176,0.08)"/>
-            <text x="50" y="37" fill="#A8B3BE" font-size="9" text-anchor="start" font-family="Songti SC, serif">高寒缺氧警戒线（3,500m 以上）</text>
+            <rect x="42" y="22" width="344" height="32" fill="rgba(168,181,194,0.09)"/>
+            <text x="50" y="37" fill="#B5C2CE" font-size="9" text-anchor="start" font-family="Songti SC, serif">高寒缺氧警戒线（3,500m 以上）</text>
 
             <path d="M 52 146 L 122 126 L 190 112 L 266 32 L 352 50 L 352 152 L 52 152 Z" fill="url(#jjArea)"/>
-            <path d="M 52 146 L 122 126 L 190 112 L 266 32 L 352 50" fill="none" stroke="#E4CFA3" stroke-width="1.8"/>
-            <path d="M 190 112 L 266 32 L 352 50" fill="none" stroke="#DF4B4B" stroke-width="2.4"/>
+            <path d="M 52 146 L 122 126 L 190 112 L 266 32 L 352 50" fill="none" stroke="#EBD7AE" stroke-width="1.8"/>
+            <path d="M 190 112 L 266 32 L 352 50" fill="none" stroke="#E5534B" stroke-width="2.4"/>
 
-            <circle cx="52" cy="146" r="2.8" fill="#C6A972"/>
-            <text x="52" y="168" fill="#A69F93" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">瑞金 210m</text>
+            <circle cx="52" cy="146" r="2.8" fill="#D4B77E"/>
+            <text x="52" y="168" fill="#B2A99C" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">瑞金 210m</text>
 
-            <circle cx="190" cy="112" r="2.8" fill="#C6A972"/>
-            <text x="190" y="168" fill="#A69F93" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">泸定 1,330m</text>
+            <circle cx="190" cy="112" r="2.8" fill="#D4B77E"/>
+            <text x="190" y="168" fill="#B2A99C" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">泸定 1,330m</text>
 
-            <circle cx="266" cy="32" r="4.2" fill="#F5F0E6" stroke="#C43030" stroke-width="2"/>
+            <circle cx="266" cy="32" r="4.2" fill="#F8F3E8" stroke="#D94545" stroke-width="2"/>
             <text x="266" y="19" fill="#FAF6EE" font-size="10.5" text-anchor="middle" font-family="Songti SC, serif">夹金山 4,114m</text>
 
-            <circle cx="352" cy="50" r="3.6" fill="#C6A972" stroke="#0B0D11" stroke-width="1"/>
-            <text x="352" y="168" fill="#E4CFA3" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">松潘草地 3,550m</text>
+            <circle cx="352" cy="50" r="3.6" fill="#D4B77E" stroke="#0B0D11" stroke-width="1"/>
+            <text x="352" y="168" fill="#EBD7AE" font-size="9.5" text-anchor="middle" font-family="Songti SC, serif">松潘草地 3,550m</text>
 
-            <line id="jj-cursor-line" x1="266" y1="22" x2="266" y2="152" stroke="#E4CFA3" stroke-width="1" stroke-dasharray="2 2"/>
+            <line id="jj-cursor-line" x1="266" y1="22" x2="266" y2="152" stroke="#EBD7AE" stroke-width="1" stroke-dasharray="2 2"/>
           </svg>
         </div>
 
@@ -520,11 +593,11 @@ export class VisualTheaters {
             <span class="mc-label">空气含氧量</span>
             <strong class="mc-val"><span class="mc-num">&lt; 60%</span></strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-gold">
             <span class="mc-label">行军御寒装备</span>
             <strong class="mc-val gold">单衣草鞋</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-red">
             <span class="mc-label">红军战士平均年龄</span>
             <strong class="mc-val red"><span class="mc-num">&lt; 20</span> 岁</strong>
           </div>
@@ -550,9 +623,13 @@ export class VisualTheaters {
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">红军三大主力战略会师 · 1936.10</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>档案 · 陆</span>
+            <span class="tp-loc">甘肃会宁 / 将台堡 · 1936.10</span>
+          </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num">三军会师 · <span class="tp-num-mono">70,000</span><span class="unit-sm">余人</span></strong>
             <span class="tp-ratio-badge gold">伟大胜利</span>
@@ -561,25 +638,25 @@ export class VisualTheaters {
 
         <div class="army-legend-list">
           <div class="army-row">
-            <span class="army-name"><i class="army-dot" style="background:#DF4040"></i>红一方面军</span>
+            <span class="army-name"><i class="army-dot" style="background:#DF4646"></i>红一方面军</span>
             <span class="army-route">瑞金 → 陕北吴起 → 西进会宁</span>
           </div>
           <div class="army-row">
-            <span class="army-name"><i class="army-dot" style="background:#D97B38"></i>红二方面军</span>
+            <span class="army-name"><i class="army-dot" style="background:#DF8642"></i>红二方面军</span>
             <span class="army-route">湘鄂川黔 → 甘孜 → 将台堡会师</span>
           </div>
           <div class="army-row">
-            <span class="army-name"><i class="army-dot" style="background:#C9A258"></i>红四方面军</span>
+            <span class="army-name"><i class="army-dot" style="background:#D4B066"></i>红四方面军</span>
             <span class="army-route">川陕 → 过雪山草地 → 会宁会师</span>
           </div>
         </div>
 
         <div class="metric-grid-2x2">
-          <div class="metric-cell">
+          <div class="metric-cell accent-gold">
             <span class="mc-label">会宁城会师</span>
             <strong class="mc-val gold"><span class="mc-num">1936.10.09</span></strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-gold">
             <span class="mc-label">将台堡大会师</span>
             <strong class="mc-val gold"><span class="mc-num">1936.10.22</span></strong>
           </div>
@@ -587,7 +664,7 @@ export class VisualTheaters {
             <span class="mc-label">历时转战</span>
             <strong class="mc-val"><span class="mc-num">744</span> 昼夜</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-red">
             <span class="mc-label">总行军里程</span>
             <strong class="mc-val red"><span class="mc-num">25,000</span> 里</strong>
           </div>
@@ -596,16 +673,20 @@ export class VisualTheaters {
     `;
   }
 
-  /** 第 6 章后半段 · 庄重收官入党积极分子结语卡（悬浮于会宁油画右侧安全区） */
+  /** 第 6 章后半段 · 庄重收官入党积极分子结语卡 */
   showEpilogueSummary() {
     if (this.activeType === 'epilogue') return;
     this.activeType = 'epilogue';
 
     this.root.className = 'visual-theater-root visible';
     this.root.innerHTML = `
-      <div class="theater-panel">
+      <div class="theater-panel tp-enter">
+        <span class="tp-corners" aria-hidden="true"></span>
         <div class="tp-header">
-          <span class="tp-kicker">入党积极分子专题结语 · 1934 — 1936</span>
+          <div class="tp-eyebrow">
+            <span class="tp-code"><i class="tp-seal-dot"></i>专题结语</span>
+            <span class="tp-loc">铁血长征 · 1934 — 1936</span>
+          </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num">二万五千里 · 精神永存</strong>
             <span class="tp-ratio-badge gold">历史坐标</span>
@@ -617,11 +698,11 @@ export class VisualTheaters {
             <span class="mc-label">全程历时</span>
             <strong class="mc-val"><span class="mc-num">744</span> 昼夜</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-red">
             <span class="mc-label">远征总里程</span>
             <strong class="mc-val red"><span class="mc-num">25,000</span> 里</strong>
           </div>
-          <div class="metric-cell">
+          <div class="metric-cell accent-gold">
             <span class="mc-label">纵横疆域</span>
             <strong class="mc-val gold"><span class="mc-num">11</span> 个省区</strong>
           </div>
@@ -641,7 +722,7 @@ export class VisualTheaters {
         </div>
 
         <button type="button" id="epilogue-quiz-btn" class="epilogue-quiz-btn">
-          📝 进入随堂扫码测验（随机抽 5 题）
+          进入随堂测验（随机抽 5 题）
         </button>
       </div>
     `;

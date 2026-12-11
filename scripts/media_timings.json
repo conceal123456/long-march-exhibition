@@ -1,13 +1,13 @@
 {
   "ch01": {
-    "duration": 22.63,
-    "sizeKB": 132.6,
-    "title": "启程瑞金 · 铁血远征"
+    "duration": 21.62,
+    "sizeKB": 126.7,
+    "title": "于都夜渡"
   },
   "ch02": {
     "duration": 25.78,
     "sizeKB": 151.0,
-    "title": "血战湘江 · 突破封锁"
+    "title": "血战湘江"
   },
   "ch03": {
     "duration": 22.56,
@@ -17,16 +17,16 @@
   "ch04": {
     "duration": 22.22,
     "sizeKB": 130.2,
-    "title": "飞夺泸定桥 · 铁索惊雷"
+    "title": "飞夺泸定桥"
   },
   "ch05": {
-    "duration": 24.43,
-    "sizeKB": 143.2,
-    "title": "雪山草地 · 意志极限"
+    "duration": 24.1,
+    "sizeKB": 141.2,
+    "title": "雪山草地"
   },
   "ch06": {
     "duration": 23.47,
     "sizeKB": 137.5,
-    "title": "会宁会师 · 新时代长征"
+    "title": "会宁会师"
   }
 }

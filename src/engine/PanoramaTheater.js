@@ -105,13 +105,13 @@ export class PanoramaTheater {
         </div>
         <div class="vr-top-right">
           <button type="button" class="vr-btn active" id="vr-btn-auto" data-vr-act="toggle-auto">↻ 自动环视</button>
-          <button type="button" class="vr-btn active" id="vr-btn-hotspots" data-vr-act="toggle-hotspots">✦ 实景热点</button>
+          <button type="button" class="vr-btn active" id="vr-btn-hotspots" data-vr-act="toggle-hotspots">实景热点</button>
           <button type="button" class="vr-btn active" id="vr-btn-story" data-vr-act="toggle-story">卷轴说明</button>
           <span class="vr-sep"></span>
-          <button type="button" class="vr-btn accent-gold" data-vr-act="sandbox">🗺 3D 沙盘推演</button>
+          <button type="button" class="vr-btn accent-gold" data-vr-act="sandbox">3D 沙盘</button>
           <button type="button" class="vr-btn accent-red" data-vr-act="cinema">▶ 3D 纪录片</button>
-          <button type="button" class="vr-btn" data-vr-act="quiz">📝 随堂测验</button>
-          <button type="button" class="vr-btn" data-vr-act="fullscreen" title="全屏沉浸">⛶</button>
+          <button type="button" class="vr-btn" data-vr-act="quiz">随堂测验</button>
+          <button type="button" class="vr-btn" data-vr-act="fullscreen" title="全屏沉浸">全屏</button>
         </div>
       </header>
 

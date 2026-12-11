@@ -36,7 +36,7 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch01.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch01.cues,
     mood: 'somber',
-    titleShow: [0.3, 23.7],
+    titleShow: [0.3, 7.4],
     // 0–7.8s 夜渡于都河历史油画 -> 7.8s起 切入 3D 赣南沙盘展示 8.6万出征与 50万+ 封锁态势
     segments: [
       { t0: 0, mode: 'painting', imgA: img01, objPos: '38% center' },
@@ -57,7 +57,7 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch02.duration + 1.8).toFixed(2)),
     subtitles: exactSubtitles.ch02.cues,
     mood: 'somber',
-    titleShow: [0.3, 27.6],
+    titleShow: [0.3, 7.4],
     // 0–16.0s 3D 湘江三面立体合围兵棋 -> 16.0s起 随“锐减至三万余人”切入血战湘江悲壮油画
     segments: [
       { t0: 0, mode: 'terrain', preset: 'xiangjiang', stationIdx: 1 },
@@ -80,7 +80,7 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch03.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch03.cues,
     mood: 'somber',
-    titleShow: [0.3, 24.2],
+    titleShow: [0.3, 7.4],
     // 0–5.8s 遵义会议油画 -> 5.8–16.8s 3D 四渡赤水迂回沙盘 -> 16.8s起 巧渡金沙江七条木船油画
     segments: [
       { t0: 0, mode: 'painting', imgA: img03, objPos: '38% center' },
@@ -102,7 +102,7 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch04.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch04.cues,
     mood: 'somber',
-    titleShow: [0.3, 24.2],
+    titleShow: [0.3, 7.4],
     // 0–5.0s 3D 大渡河峡谷急行路线 -> 5.0s起 切入飞夺泸定桥油画 + 右侧工程剖面蓝图
     segments: [
       { t0: 0, mode: 'terrain', preset: 'luding', stationIdx: 5 },
@@ -125,7 +125,7 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch05.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch05.cues,
     mood: 'somber',
-    titleShow: [0.3, 26.0],
+    titleShow: [0.3, 8.0],
     // 0–3.2s 3D 川西雪峰 -> 3.2s起 夹金山->松潘草地高清油画叠化（主体构图左偏，避让右侧玻璃卡片）
     segments: [
       { t0: 0, mode: 'terrain', preset: 'jiajin', stationIdx: 6 },
@@ -154,7 +154,7 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch06.duration + 2.4).toFixed(2)),
     subtitles: exactSubtitles.ch06.cues,
     mood: 'triumph',
-    titleShow: [0.3, 26.0],
+    titleShow: [0.3, 8.0],
     // 0–11.6s 3D 三大主力三路汇合沙盘 -> 11.6s起 切入会宁金色会师油画 + 结语及扫码答题入口
     segments: [
       { t0: 0, mode: 'terrain', preset: 'huining', stationIdx: 8 },
