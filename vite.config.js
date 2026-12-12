@@ -9,6 +9,6 @@ export default defineConfig({
     assetsInlineLimit: 100000000,
     cssCodeSplit: false,
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: false
   }
 });

@@ -2,7 +2,7 @@ import './styles/standalone-quiz.css';
 import { drawRandomQuestions, QUIZ_BANK } from './data/quizBank.js';
 import { submitQuizResult, fetchLeaderboard, formatDuration } from './data/leaderboardClient.js';
 
-const LETTERS = ['A', 'B', 'C', 'D'];
+import { questionSheet, bindSheet, escapeHtml } from './ui/QuestionSheet.js';
 const PROFILE_KEY = 'lm1934_student_profile_v3';
 
 function loadProfile() {
@@ -20,14 +20,6 @@ function saveProfile(name, group) {
   } catch {
     // ignore
   }
-}
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /**
@@ -55,6 +47,7 @@ class StandaloneQuizApp {
 
     this._render();
     this._bindEvents();
+    bindSheet(this, {submit:()=>this._submitRound(),redraw:()=>this._beginRound()});
   }
 
   _startTimer() {
@@ -79,6 +72,8 @@ class StandaloneQuizApp {
   _beginRound() {
     this.questions = drawRandomQuestions(5);
     this.answers.clear();
+    this.submitting=false;
+    this.current=0;
     this.phase = 'quiz';
     this.syncStatus = 'idle';
     this.syncError = '';
@@ -91,15 +86,7 @@ class StandaloneQuizApp {
 
   async _submitRound() {
     if (this.submitting) return;
-    if (this.answers.size < 5) {
-      const firstMiss = this.questions.findIndex((q) => !this.answers.has(q.id));
-      const card = this.root.querySelectorAll('.sq-card')[firstMiss];
-      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      card?.classList.add('shake');
-      setTimeout(() => card?.classList.remove('shake'), 550);
-      return;
-    }
-
+    if (this.answers.size < 5) return;
     this._stopTimer();
     this.durationSec = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
 
@@ -121,6 +108,7 @@ class StandaloneQuizApp {
       details,
     };
 
+    this.current=0;
     this.phase = 'result';
     this.submitting = true;
     this.syncStatus = 'syncing';
@@ -138,7 +126,9 @@ class StandaloneQuizApp {
     this.syncStatus = 'syncing';
     this._updateSyncDom();
 
-    const res = await submitQuizResult(this.lastPayload);
+    const result=this.lastPayload;
+    const res = await submitQuizResult(result);
+    if(result!==this.lastPayload)return;
     this.submitting = false;
 
     if (res.ok) {
@@ -147,6 +137,7 @@ class StandaloneQuizApp {
       // 拉取最新榜单计算个人当前名次
       try {
         const board = await fetchLeaderboard();
+        if(result!==this.lastPayload)return;
         const key = `${this.studentName.trim().toLowerCase()}__${this.studentGroup.trim().toLowerCase()}`;
         const mine = board.rankings.find(
           (r) => `${r.name.trim().toLowerCase()}__${(r.group || '').trim().toLowerCase()}` === key
@@ -162,12 +153,14 @@ class StandaloneQuizApp {
     } else {
       this.syncStatus = 'failed';
       this.syncError = res.error || '网络连接超时';
-      this.liveRankText = '暂未连通排名服务（本机已显示得分与解析）';
+      this.liveRankText = '成绩仅在本机显示';
     }
     this._updateSyncDom();
   }
 
   _updateSyncDom() {
+    const redraw=this.root.querySelector('[data-sq-action=redraw]');
+    if(redraw) redraw.disabled=this.submitting;
     const rankEl = this.root.querySelector('#sq-live-rank');
     if (rankEl) rankEl.textContent = this.liveRankText;
     const syncEl = this.root.querySelector('#sq-sync-row');
@@ -190,25 +183,18 @@ class StandaloneQuizApp {
   _renderWelcome() {
     return `
       <section class="sq-welcome">
-        <div class="sq-kicker">入党积极分子专题互动 · 随堂验收</div>
-        <h1 class="sq-title">铁血长征 · 党史知识测验</h1>
-        <p class="sq-desc">系统将从 ${QUIZ_BANK.length} 道核准长征党史题库中为你独立随机抽取 5 道选择题。提交后自动评分、即时显示详尽史料解析，并同步计入课堂实时排行榜。</p>
-
-        <div class="sq-meta-strip">
-          <div class="sq-meta-cell"><strong>${QUIZ_BANK.length} 题</strong><span>核准题库</span></div>
-          <div class="sq-meta-cell"><strong>5 题</strong><span>随机抽取</span></div>
-          <div class="sq-meta-cell"><strong>100 分</strong><span>按分+用时排名</span></div>
-        </div>
-
+        <div class="sq-intro"><div class="sq-kicker">红军长征数字展馆　 /　 随堂测验</div>
+        <h1>长征知多少</h1>
+        <p>从 ${QUIZ_BANK.length} 道题中随机抽出 5 道，每题 20 分。<br>交卷后查看解析，按成绩和用时排名。</p></div>
         <form id="sq-entry-form" class="sq-form" novalidate>
           <div class="sq-field">
-            <label for="sq-name">姓名 <em>必填 · 用于实时排名展示</em></label>
+            <label for="sq-name">姓名或昵称 <em>将显示在课堂榜单</em></label>
             <input
               id="sq-name"
               class="sq-input"
               type="text"
               maxlength="20"
-              placeholder="请输入你的真实姓名或昵称"
+              placeholder="填写你的名字"
               value="${escapeHtml(this.studentName)}"
               autocomplete="name"
               required
@@ -221,74 +207,19 @@ class StandaloneQuizApp {
               class="sq-input"
               type="text"
               maxlength="24"
-              placeholder="例如：第一党小组 / 计科2301"
+              placeholder="填写班级或小组名称"
               value="${escapeHtml(this.studentGroup)}"
             />
           </div>
           <div class="sq-err-tip" id="sq-form-err">${escapeHtml(this.formError)}</div>
-          <button type="submit" class="sq-btn-primary">开始随机抽取 5 题</button>
+          <button type="submit" class="sq-btn-primary">开始答题　　→</button>
         </form>
       </section>
     `;
   }
 
-  _renderQuestionsHtml(isResult) {
-    return this.questions
-      .map((q, idx) => {
-        const chosen = this.answers.get(q.id);
-        const opts = q.options
-          .map((opt, optIdx) => {
-            let cls = '';
-            if (isResult) {
-              if (optIdx === q.answer) cls = 'correct';
-              else if (chosen === optIdx && chosen !== q.answer) cls = 'wrong';
-            } else if (chosen === optIdx) {
-              cls = 'selected';
-            }
-            return `
-              <button
-                type="button"
-                class="sq-opt ${cls}"
-                data-qid="${q.id}"
-                data-opt="${optIdx}"
-                ${isResult ? 'disabled' : ''}
-              >
-                <span class="sq-opt-letter">${LETTERS[optIdx]}</span>
-                <span>${escapeHtml(opt)}</span>
-              </button>
-            `;
-          })
-          .join('');
-
-        const explain = isResult
-          ? `
-            <div class="sq-explain ${chosen === q.answer ? 'ok' : 'miss'}">
-              <b>${chosen === q.answer ? '✓ 回答正确' : `✕ 正确答案：${LETTERS[q.answer]}`}</b>
-              <span>${escapeHtml(q.explain)}</span>
-            </div>
-          `
-          : '';
-
-        return `
-          <article class="sq-card">
-            <div class="sq-card-head">
-              <span class="sq-idx">第 ${idx + 1} / 5 题</span>
-              <span class="sq-topic">${escapeHtml(q.topic)}</span>
-            </div>
-            <h2 class="sq-question">${escapeHtml(q.question)}</h2>
-            <div class="sq-options">${opts}</div>
-            ${explain}
-          </article>
-        `;
-      })
-      .join('');
-  }
-
   _renderQuizOrResult() {
     const isResult = this.phase === 'result';
-    const answered = this.answers.size;
-    const pct = Math.round((answered / 5) * 100);
-
     let resultHtml = '';
     if (isResult && this.lastPayload) {
       const { score, correct, durationSec } = this.lastPayload;
@@ -336,42 +267,14 @@ class StandaloneQuizApp {
       `;
     }
 
-    const progressHtml = !isResult
-      ? `
-        <div class="sq-progress-bar-wrap">
-          <div class="sq-progress-top">
-            <span>答题人：<b>${escapeHtml(this.studentName)}</b>${
-              this.studentGroup ? `（${escapeHtml(this.studentGroup)}）` : ''
-            }</span>
-            <span>进度 <b>${answered} / 5</b></span>
-          </div>
-          <div class="sq-bar-track"><div class="sq-bar-fill" style="width:${pct}%"></div></div>
-        </div>
-      `
-      : '';
-
-    const footerHtml = isResult
-      ? `
-        <div class="sq-footer-actions">
-          <button type="button" class="sq-btn-primary" data-sq-action="redraw">↻ 再来一轮（随机抽 5 题）</button>
-          <button type="button" class="sq-btn-ghost" data-sq-action="change-user">修改姓名 / 班级信息</button>
-        </div>
-      `
-      : `
-        <div class="sq-footer-actions">
-          <button type="button" class="sq-btn-primary" data-sq-action="submit">提交答卷并计入排名（已答 ${answered}/5）</button>
-        </div>
-      `;
-
-    return `
-      ${resultHtml}
-      ${progressHtml}
-      <div class="sq-list">${this._renderQuestionsHtml(isResult)}</div>
-      ${footerHtml}
-    `;
+    return `${resultHtml}
+      ${questionSheet(this,isResult)}
+      ${isResult?`<div class="sq-footer-actions"><button data-sq-action="change-user">更换答题人</button>
+        <button data-sq-action="redraw" ${this.submitting?'disabled':''}>再答一组　↻</button></div>`:''}`;
   }
 
   _render() {
+    this.root.dataset.phase=this.phase;
     const rightBadge =
       this.phase === 'quiz'
         ? `<div class="sq-timer" id="sq-timer-badge">用时 ${formatDuration(this.durationSec)}</div>`
@@ -382,14 +285,13 @@ class StandaloneQuizApp {
     this.root.innerHTML = `
       <header class="sq-header">
         <div class="sq-brand">
-          <span class="sq-seal"></span>
-          <span>铁血长征 · 随堂测验</span>
+          <i></i>
+          <span>${this.phase==="quiz"?escapeHtml(this.studentName):"铁血长征"}　/　${this.phase==="quiz"?"随堂测验":"答题回顾"}</span>
         </div>
         ${rightBadge}
       </header>
       <main class="sq-container">
         ${this.phase === 'welcome' ? this._renderWelcome() : this._renderQuizOrResult()}
-        <footer class="sq-footnote">长征党史随堂答题专用端 · 仅作答题与成绩提交使用</footer>
       </main>
     `;
   }
@@ -417,15 +319,6 @@ class StandaloneQuizApp {
     });
 
     this.root.addEventListener('click', (e) => {
-      const optBtn = e.target.closest('.sq-opt[data-qid]');
-      if (optBtn && this.phase === 'quiz') {
-        const qid = optBtn.dataset.qid;
-        const optIdx = Number(optBtn.dataset.opt);
-        this.answers.set(qid, optIdx);
-        this._render();
-        return;
-      }
-
       const actBtn = e.target.closest('[data-sq-action]');
       if (!actBtn) return;
       const act = actBtn.dataset.sqAction;
@@ -435,6 +328,7 @@ class StandaloneQuizApp {
         this._beginRound();
       } else if (act === 'change-user') {
         this._stopTimer();
+        this.lastPayload=null;
         this.phase = 'welcome';
         this._render();
         window.scrollTo({ top: 0, behavior: 'smooth' });

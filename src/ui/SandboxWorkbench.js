@@ -28,9 +28,9 @@ export class SandboxWorkbench {
     this.autoOrbit = true;
     this.layers = {
       routes: true,
-      tactics: true,
+      tactics: false,
       rivers: true,
-      borders: true,
+      borders: false,
       markers: true,
       callouts: true,
     };
@@ -54,53 +54,32 @@ export class SandboxWorkbench {
     ).join('');
 
     this.root.innerHTML = `
-      <header class="sb-topbar">
-        <div class="sb-top-left">
-          <button type="button" class="vr-btn" data-sb-act="back">← 实物展厅</button>
-          <div class="vr-brand">
-            <span class="lb-seal"></span>
-            <span>铁血长征 · 3D 高程沙盘</span>
-          </div>
-        </div>
-        <div class="sb-top-right">
-          <button type="button" class="vr-btn active" id="sb-btn-orbit" data-sb-act="toggle-orbit">自动环绕</button>
-          <button type="button" class="vr-btn" data-sb-act="reset-cam">重置视角</button>
-          <span class="vr-sep"></span>
-          <button type="button" class="vr-btn" data-sb-act="vr">360° 实景</button>
-          <button type="button" class="vr-btn accent-red" data-sb-act="cinema">3D 纪录片</button>
-          <button type="button" class="vr-btn" data-sb-act="quiz">随堂测验</button>
-        </div>
+      <header class="scene-bar">
+        <button data-sb-act="back">←　返回展馆</button><b>山河沙盘　/　3D</b>
+        <nav>
+          <button id="sb-btn-orbit" data-sb-act="toggle-orbit" class="active">环绕</button>
+          <button data-sb-act="reset-cam">全程</button>
+          <button data-sb-act="controls">图层</button>
+          <button data-sb-act="notes">史料</button>
+          <button data-sb-act="vr">全景</button>
+          <button data-sb-act="cinema">纪录片</button>
+          <button data-sb-act="fullscreen">全屏</button>
+        </nav>
       </header>
-
-      <!-- 左侧 3D 控制台（仿专业 3D 参数化工作台） -->
+      <div class="scene-caption terrain-caption"></div>
+      <footer class="route-rail">
+        <div><button id="sb-btn-play" data-sb-act="toggle-play">▶　沿线飞行</button>
+          <input aria-label="行军进度" id="sb-timeline-slider" type="range" min="0" max="1000" value="1000" />
+          <strong id="sb-day-val"></strong>
+        </div>
+        <nav>${stationsHtml}</nav>
+      </footer>
       <aside class="sb-left-panel">
-        <div class="sb-panel-lead">
-          <span class="sb-panel-kicker">INTERACTIVE TERRAIN / 1934—1936</span>
-          <p>沿时间轴推进，观察战局如何转折。</p>
-          <div class="sb-guide" aria-label="推演步骤">
-            <span><b>壹</b>选择节点</span>
-            <span><b>贰</b>拖动时序</span>
-            <span><b>叁</b>阅读考据</span>
-          </div>
-        </div>
-
+        <button data-sb-act="controls" class="panel-close" aria-label="关闭">×</button>
         <div class="sb-block">
           <div class="sb-block-head">
-            <span><i>01</i>行军时序</span>
-            <strong id="sb-day-val">第 744 昼夜 · 25,000 里</strong>
-          </div>
-          <input id="sb-timeline-slider" class="sb-slider" type="range" min="0" max="1000" value="1000" />
-          <div class="sb-slider-foot">
-            <span>1934.10 于都</span>
-            <button type="button" class="sb-play-btn" id="sb-btn-play" data-sb-act="toggle-play">动态推演</button>
-            <span>1936.10 会宁</span>
-          </div>
-        </div>
-
-        <div class="sb-block">
-          <div class="sb-block-head">
-            <span><i>02</i>地形起伏</span>
-            <strong id="sb-elev-val">1.0× 真实高程</strong>
+            <span><i>01</i>地形起伏</span>
+            <strong id="sb-elev-val">1.0× 地形倍率</strong>
           </div>
           <input id="sb-elev-slider" class="sb-slider" type="range" min="60" max="185" value="100" />
           <div class="sb-slider-foot">
@@ -111,28 +90,20 @@ export class SandboxWorkbench {
         </div>
 
         <div class="sb-block">
-          <div class="sb-block-head"><span><i>03</i>图层取舍</span><span>按需叠加</span></div>
+          <div class="sb-block-head"><span><i>02</i>图层取舍</span><span>按需叠加</span></div>
           <div class="sb-layer-grid">
             <label class="sb-chk"><input type="checkbox" data-sb-layer="routes" checked /><span>行军路线</span></label>
-            <label class="sb-chk"><input type="checkbox" data-sb-layer="tactics" checked /><span>敌我态势</span></label>
+            <label class="sb-chk"><input type="checkbox" data-sb-layer="tactics" /><span>敌我态势</span></label>
             <label class="sb-chk"><input type="checkbox" data-sb-layer="rivers" checked /><span>江河峡谷</span></label>
-            <label class="sb-chk"><input type="checkbox" data-sb-layer="borders" checked /><span>省区边界</span></label>
+            <label class="sb-chk"><input type="checkbox" data-sb-layer="borders" /><span>省区边界</span></label>
             <label class="sb-chk"><input type="checkbox" data-sb-layer="markers" checked /><span>坐标锚点</span></label>
             <label class="sb-chk"><input type="checkbox" data-sb-layer="callouts" checked /><span>地名牌</span></label>
           </div>
         </div>
 
-        <div class="sb-block sb-stations-block">
-          <div class="sb-block-head">
-            <span><i>04</i>战役节点</span>
-            <span>点击定位</span>
-          </div>
-          <div class="sb-st-list">${stationsHtml}</div>
-        </div>
-      </aside>
-
-      <!-- 右侧态势与节点考据详情卡 -->
+        </aside>
       <aside class="sb-right-panel">
+        <button data-sb-act="notes" class="panel-close" aria-label="关闭">×</button>
         <div class="sb-rp-label">战役考据 / BATTLE NOTE</div>
         <div class="sb-rp-kicker" id="sb-rp-date"></div>
         <h3 class="sb-rp-title" id="sb-rp-title"></h3>
@@ -153,10 +124,7 @@ export class SandboxWorkbench {
         </button>
       </aside>
 
-      <div class="sb-bottom-hint">
-        <span>拖拽旋转</span><i></i><span>滚轮缩放</span><i></i><span>拖动时序，推演二万五千里</span>
-      </div>
-    `;
+      `;
   }
 
   _updateInspector(idx) {
@@ -165,6 +133,12 @@ export class SandboxWorkbench {
     if (!st) return;
 
     const vs = st.vs || {};
+    const caption=this.root.querySelector('.terrain-caption');
+    caption.innerHTML = this.overview
+      ? '<small>1934.10　 ───　 1936.10</small><h2>万里征程</h2><p>二万五千里　·　长征路线示意</p>'
+      : `<small>第 0${idx+1} 站　 ───　 ${st.date}</small><h2>${st.name}</h2><p>${st.location}　·　海拔 ${st.elevation} 米</p>`;
+    caption.animate([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'none'}],{duration:600});
+    if(!this.overview) this.root.querySelectorAll('.sb-st-btn')[idx]?.scrollIntoView({block:'nearest',inline:'nearest'});
     this.root.querySelectorAll('.sb-st-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
     this.root.querySelector('#sb-rp-date').textContent = `节点 0${idx + 1} · ${st.date} · ${st.location || ''}`;
     this.root.querySelector('#sb-rp-title').textContent = st.name;
@@ -187,19 +161,29 @@ export class SandboxWorkbench {
 
   _applyTimeline(t01, focusCamera = false) {
     this.progress = Math.max(0, Math.min(1, t01));
-    const day = Math.round(this.progress * 744);
-    const li = Math.round(this.progress * 25000);
+    const pos=this.progress*(STATIONS.length-1);
+    const a=STATIONS[Math.floor(pos)], b=STATIONS[Math.ceil(pos)];
+    const lerp=key=>Math.round(a[key]+(b[key]-a[key])*(pos%1));
+    const day=lerp('days'), li=lerp('distanceLi');
     const dayEl = this.root.querySelector('#sb-day-val');
-    if (dayEl) dayEl.textContent = `第 ${day} 昼夜 · ${li.toLocaleString()} 里`;
+    if (dayEl) dayEl.textContent = `${a===b?"":"约 "}第 ${day} 昼夜 · ${li.toLocaleString()} 里`;
 
     const stg = this.getStage?.();
     if (!stg) return;
 
     const stIdx = Math.min(STATIONS.length - 1, Math.round(this.progress * (STATIONS.length - 1)));
+    const leavingOverview=this.overview;
+    this.overview=false;
+    if(leavingOverview) stg.sandtable.clearTacticalArrows();
     stg.sandtable.setContinuousProgress(this.progress);
+    stg.sandtable.mark(this.progress);
+    if(!focusCamera) {
+      stg.followRoute(this.progress,Math.sin(this.progress*7)*.48,42,27,!this.autoPlaying);
+      if(!this.autoPlaying) stg._setCallouts(STATION_PRESET[stIdx]);
+    }
 
     // 根据推演阶段自动点亮对应立体围堵箭头
-    if (stIdx !== this.stationIdx || focusCamera) {
+    if (stIdx !== this.stationIdx || focusCamera || leavingOverview) {
       const preset = STATION_PRESET[stIdx];
       if (this.layers.tactics) {
         if (preset === 'yudu') stg.sandtable.showYuduTactics(true);
@@ -210,7 +194,9 @@ export class SandboxWorkbench {
       }
       this._updateInspector(stIdx);
       if (focusCamera) {
-        stg.enterTerrain(stIdx, preset, false, true, false);
+        stg.enterTerrain(stIdx, preset, false, false, false);
+        const wp=stg.sandtable.mark(this.progress);
+        stg._flyCamera({x:wp.x+8,y:wp.y+23,z:wp.z+33},{x:wp.x,y:wp.y+1,z:wp.z},1.5,'power2.inOut');
         stg.sandtable.setContinuousProgress(this.progress);
       }
     }
@@ -219,22 +205,29 @@ export class SandboxWorkbench {
   _stopAutoPlay() {
     this.autoPlaying = false;
     cancelAnimationFrame(this.playRaf);
+    this.root.classList.remove('flying');
+    if(this.active && !this.overview) this.getStage()._setCallouts(STATION_PRESET[this.stationIdx]);
+    if(this.active) this.getStage().setSandboxOptions({autoOrbit:this.autoOrbit});
     const btn = this.root.querySelector('#sb-btn-play');
-    if (btn) btn.textContent = '动态推演';
+    if (btn) btn.textContent = '▶　沿线飞行';
   }
 
   _startAutoPlay() {
     this.autoPlaying = true;
+    this.getStage().resetSandboxOverview(true);
+    this.getStage().setSandboxOptions({autoOrbit:false});
+    this.root.classList.remove('controls','notes');
+    this.root.classList.add('flying');
     if (this.progress >= 0.99) this.progress = 0;
     const btn = this.root.querySelector('#sb-btn-play');
-    if (btn) btn.textContent = '暂停推演';
+    if (btn) btn.textContent = 'Ⅱ　暂停飞行';
     this.lastPlayTs = performance.now();
 
     const step = (now) => {
       if (!this.autoPlaying || !this.active) return;
       const dt = Math.min(0.05, (now - this.lastPlayTs) / 1000);
       this.lastPlayTs = now;
-      const nextP = Math.min(1, this.progress + dt * 0.085); // ~12 秒完整推演 744 昼夜
+      const nextP = Math.min(1, this.progress + dt / 44);
       const slider = this.root.querySelector('#sb-timeline-slider');
       if (slider) slider.value = String(Math.round(nextP * 1000));
       this._applyTimeline(nextP, false);
@@ -248,6 +241,20 @@ export class SandboxWorkbench {
   }
 
   _bindEvents() {
+    window.addEventListener('keydown',e=>{
+      if(!this.active || e.target.matches('input')) return;
+      if(e.key==='Escape'){
+        if(this.root.matches('.controls,.notes')) this.root.classList.remove('controls','notes');
+        else this.onBackToExhibition();
+      }
+      if(e.code==='Space') {e.preventDefault();this.root.querySelector('#sb-btn-play').click()}
+      const delta=['ArrowRight','PageDown'].includes(e.key)?1:['ArrowLeft','PageUp'].includes(e.key)?-1:0;
+      if(delta) {
+        e.preventDefault();
+        const i=this.overview ? (delta>0?0:8) : (this.stationIdx+delta+9)%9;
+        this.root.querySelectorAll('.sb-st-btn')[i].click();
+      }
+    });
     this.root.addEventListener('input', (e) => {
       const t = e.target;
       if (t.id === 'sb-timeline-slider') {
@@ -257,7 +264,10 @@ export class SandboxWorkbench {
         this.elevationScale = Number(t.value) / 100;
         const lbl = this.root.querySelector('#sb-elev-val');
         if (lbl) lbl.textContent = `${this.elevationScale.toFixed(1)}× 立体高程`;
-        this.getStage?.()?.setSandboxOptions({ elevationScale: this.elevationScale });
+        const stg=this.getStage();
+        stg.setSandboxOptions({ elevationScale:this.elevationScale });
+        stg.sandtable.mark(this.progress);
+        stg._setCallouts(this.overview?'overview':STATION_PRESET[this.stationIdx]);
       }
     });
 
@@ -275,6 +285,7 @@ export class SandboxWorkbench {
     this.root.addEventListener('click', (e) => {
       const stBtn = e.target.closest('[data-sb-station]');
       if (stBtn) {
+        this.root.classList.remove('controls');
         this._stopAutoPlay();
         const idx = Number(stBtn.dataset.sbStation);
         const p = idx / (STATIONS.length - 1);
@@ -287,7 +298,13 @@ export class SandboxWorkbench {
       const actBtn = e.target.closest('[data-sb-act]');
       if (!actBtn) return;
       const act = actBtn.dataset.sbAct;
-      if (act === 'back') this.onBackToExhibition?.();
+      if(act==='notes'||act==='controls') {
+        this.root.classList.remove(act==='notes'?'controls':'notes');
+        this.root.classList.toggle(act);
+      } else if(act==='fullscreen') {
+        if(document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen?.();
+      } else if (act === 'back') this.onBackToExhibition?.();
       else if (act === 'cinema') this.onLaunchCinema?.();
       else if (act === 'vr') this.onOpenVr?.(0);
       else if (act === 'quiz') this.onOpenQuiz?.();
@@ -298,17 +315,25 @@ export class SandboxWorkbench {
         if (this.autoPlaying) this._stopAutoPlay();
         else this._startAutoPlay();
       } else if (act === 'toggle-orbit') {
+        this._stopAutoPlay();
         this.autoOrbit = !this.autoOrbit;
         actBtn.classList.toggle('active', this.autoOrbit);
         this.getStage?.()?.setSandboxOptions({ autoOrbit: this.autoOrbit });
       } else if (act === 'reset-cam') {
-        this.getStage?.()?.resetSandboxOverview(false);
+        this._stopAutoPlay();
+        this.show(false);
       }
     });
   }
 
   show(immediate = false) {
     this.active = true;
+    this.overview=true;
+    this.progress=1;
+    this.stationIdx=8;
+    this.root.classList.remove('controls','notes');
+    this.root.querySelector('#sb-timeline-slider').value=1000;
+    this.root.querySelector('#sb-day-val').textContent='第 744 昼夜 · 25,000 里';
     this.root.classList.add('active');
     this.root.setAttribute('aria-hidden', 'false');
     const stg = this.getStage?.();
@@ -322,11 +347,17 @@ export class SandboxWorkbench {
       stg.resetSandboxOverview(immediate);
       stg.sandtable.setContinuousProgress(this.progress);
       stg.sandtable.showHuiningTactics(true);
+      stg.sandtable.mark(1);
+      if(!this.boundDrag){
+        this.boundDrag=true;
+        stg.controls.addEventListener('start',()=>{if(this.active) this._stopAutoPlay()});
+      }
     }
     this._updateInspector(this.stationIdx);
   }
 
   hide() {
+    if(!this.active) return;
     this.active = false;
     this._stopAutoPlay();
     this.root.classList.remove('active');
@@ -334,6 +365,7 @@ export class SandboxWorkbench {
     // 退出推演台时恢复标准地形倍率与全图层，避免影响纪录片放映
     const stg = this.getStage?.();
     if (stg) {
+      stg.sandtable.standard.visible=false;
       stg.setSandboxOptions({
         autoOrbit: true,
         showCallouts: true,

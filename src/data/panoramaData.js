@@ -1,10 +1,14 @@
-import panoLuding from '../assets/panoramas/pano_luding.jpg';
-import panoJiajin from '../assets/panoramas/pano_jiajin.jpg';
-import panoSongpan from '../assets/panoramas/pano_songpan.jpg';
-import panoHuining from '../assets/panoramas/pano_huining.jpg';
+import panoLuding from '../assets/panoramas/luding-front.webp';
+import backLuding from '../assets/panoramas/luding-back.webp';
+import panoJiajin from '../assets/panoramas/jiajin-front.webp';
+import backJiajin from '../assets/panoramas/jiajin-back.webp';
+import panoSongpan from '../assets/panoramas/songpan-front.webp';
+import backSongpan from '../assets/panoramas/songpan-back.webp';
+import panoHuining from '../assets/panoramas/huining-front.webp';
+import backHuining from '../assets/panoramas/huining-back.webp';
 
 /**
- * 360° VR 全景沉浸漫游 · 4 大史诗长征实景配置
+ * 360° VR 全景沉浸漫游 · 双向艺术绘景
  * - 坐标约定：yaw = 0° 对应 2:1 全景图正中央（球体主构图焦距点），向左为负、向右为正；pitch > 0 为仰视，< 0 为俯视
  */
 export const PANORAMA_SCENES = [
@@ -16,6 +20,7 @@ export const PANORAMA_SCENES = [
     location: '四川泸定 · 大渡河峡谷',
     altitude: '1,320 m',
     texture: panoLuding,
+    reverse: backLuding,
     initialYaw: 0,
     initialPitch: -2,
     poemTitle: '大渡桥横铁索寒',
@@ -25,7 +30,7 @@ export const PANORAMA_SCENES = [
       '木板抽空，十三根光秃铁索凌空，',
       '二十二名勇士攀链突破火墙。',
     ],
-    summary: '站在泸定桥铁索中段 360° 环视：脚下是落差惊人的大渡河激流，正前方东桥堡烈火熊熊、川军重机枪封锁桥头，两侧刀劈般的峭壁几乎隔绝退路。',
+    summary: '站在泸定桥西岸桥头 360° 环视：脚下是落差惊人的大渡河激流，正前方东桥堡烈火熊熊、川军重机枪封锁桥头，两侧刀劈般的峭壁几乎隔绝退路。',
     metrics: [
       { k: '铁索全长', v: '103.67 米' },
       { k: '光秃铁链', v: '13 根' },
@@ -35,7 +40,7 @@ export const PANORAMA_SCENES = [
       {
         id: 'ld_fort',
         yaw: 0,
-        pitch: 3,
+        pitch: 10,
         tag: '01',
         label: '东桥堡火墙',
         sub: '守敌纵火封锁桥头',
@@ -45,8 +50,8 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'ld_chains',
-        yaw: -2,
-        pitch: -18,
+        yaw: -3,
+        pitch: -13,
         tag: '02',
         label: '十三根悬空铁索',
         sub: '4 扶手索 + 9 桥底索',
@@ -56,8 +61,8 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'ld_river',
-        yaw: 24,
-        pitch: -16,
+        yaw: 38,
+        pitch: -3,
         tag: '03',
         label: '大渡河急流深峡',
         sub: '流速 4 米/秒以上',
@@ -67,8 +72,8 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'ld_west',
-        yaw: -156,
-        pitch: -4,
+        yaw: -178,
+        pitch: -2,
         tag: '04',
         label: '西桥头掩护阵地',
         sub: '机枪司号集火压制',
@@ -86,8 +91,9 @@ export const PANORAMA_SCENES = [
     location: '四川宝兴 · 夹金山垭口',
     altitude: '4,114 m',
     texture: panoJiajin,
-    initialYaw: 8,
-    initialPitch: -4,
+    reverse: backJiajin,
+    initialYaw: 3,
+    initialPitch: 1,
     poemTitle: '更喜岷山千里雪',
     poemLines: [
       '海拔四千一百一十四米，',
@@ -104,8 +110,8 @@ export const PANORAMA_SCENES = [
     hotspots: [
       {
         id: 'jj_line',
-        yaw: 14,
-        pitch: -14,
+        yaw: 4,
+        pitch: 7,
         tag: '01',
         label: '雪脊红军行军长龙',
         sub: '平均年龄不到 20 岁',
@@ -115,8 +121,8 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'jj_cloud',
-        yaw: -42,
-        pitch: -6,
+        yaw: -46,
+        pitch: 3,
         tag: '02',
         label: '横断山脉雪峰云海',
         sub: '瞬息万变的高原暴风雪',
@@ -126,14 +132,19 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'jj_sun',
-        yaw: 30,
-        pitch: 14,
+        yaw: 62,
+        pitch: 10,
         tag: '03',
         label: '破云晨光',
         sub: '冲破严寒的希望之光',
         title: '翻越雪山后的北上航向',
         detail: '跨过夹金山，中央红军摆脱了川军重兵尾追，打破了“红军必冻死雪山”的预言，向世人展现了钢铁意志战胜自然天险的奇迹。',
         stat: '总计翻越：长征途中十余座大雪山',
+      },
+      {
+        id: 'jj_tracks', yaw: 175, pitch: -11, tag: '04',
+        label: '雪地里的脚印', sub: '回望来路', title: '风雪中的一行脚印',
+        stat: '翻越夹金山', detail: '沿着雪脊转身，看脚印怎样在山口连成一线。画面里露出的岩石、远处的云海和近处的雪坡，能帮助我们想象队伍在高海拔山地行走时面对的困难。',
       },
     ],
   },
@@ -145,8 +156,9 @@ export const PANORAMA_SCENES = [
     location: '川西北 · 松潘高原沼泽',
     altitude: '3,550 m',
     texture: panoSongpan,
+    reverse: backSongpan,
     initialYaw: -22,
-    initialPitch: -4,
+    initialPitch: 1,
     poemTitle: '半截皮带刻长征',
     poemLines: [
       '三千五百米高原泽国，',
@@ -163,8 +175,8 @@ export const PANORAMA_SCENES = [
     hotspots: [
       {
         id: 'sp_fire',
-        yaw: -48,
-        pitch: -4,
+        yaw: -36,
+        pitch: -5,
         tag: '01',
         label: '暮色篝火与简易帐篷',
         sub: '火烤牛皮带与野菜汤',
@@ -174,8 +186,8 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'sp_bog',
-        yaw: 12,
-        pitch: -20,
+        yaw: 11,
+        pitch: -8,
         tag: '02',
         label: '高原泥炭沼泽',
         sub: '一步踏错便深陷泥潭',
@@ -185,14 +197,19 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'sp_minshan',
-        yaw: 56,
-        pitch: 4,
+        yaw: -6,
+        pitch: 8,
         tag: '03',
         label: '远方岷山雪脉',
         sub: '走出草地后的北上通道',
         title: '走出沼泽，直指腊子口与陕北',
         detail: '穿越松潘草地后，红军攻克天险腊子口、翻越六盘山，最终在 1935 年 10 月 19 日率中央红军主力抵达陕北吴起镇，完成战略落脚。',
         stat: '陕北落脚：1935.10.19 吴起镇',
+      },
+      {
+        id: 'sp_shoes', yaw: -177, pitch: -26, tag: '04',
+        label: '石上的草鞋', sub: '沿着小溪回望', title: '一双草鞋能走多远',
+        stat: '长征途中 · 衣装', detail: '顺着小溪往下看，石头上放着一双草鞋。想象一下，穿着它踩过浸透了水的草甸，再一步一步拔出双脚。回到文物展厅的「衣装」，可以仔细看看草鞋的编织纹理。',
       },
     ],
   },
@@ -204,7 +221,8 @@ export const PANORAMA_SCENES = [
     location: '甘肃会宁 · 古城楼广场',
     altitude: '1,720 m',
     texture: panoHuining,
-    initialYaw: -4,
+    reverse: backHuining,
+    initialYaw: 15,
     initialPitch: 2,
     poemTitle: '三军过后尽开颜',
     poemLines: [
@@ -222,8 +240,8 @@ export const PANORAMA_SCENES = [
     hotspots: [
       {
         id: 'hn_gate',
-        yaw: -24,
-        pitch: 6,
+        yaw: 0,
+        pitch: 18,
         tag: '01',
         label: '会宁古城门楼',
         sub: '1936.10.09 会师地标',
@@ -233,7 +251,7 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'hn_dawn',
-        yaw: 22,
+        yaw: 57,
         pitch: 14,
         tag: '02',
         label: '黄土高原破晓金光',
@@ -244,14 +262,19 @@ export const PANORAMA_SCENES = [
       },
       {
         id: 'hn_troops',
-        yaw: 36,
-        pitch: -14,
+        yaw: 30,
+        pitch: -7,
         tag: '03',
         label: '三军铁流胜利握手',
         sub: '红一、二、四方面军',
         title: '历经百战锻造的革命脊梁',
         detail: '从瑞金出发到会宁会师，红军穿越十余座雪山、跨越数十条大河、经历数百次战斗。留存下来的每一名战士都成为后来抗日战争与解放战争的中坚骨干。',
         stat: '总里程：二万五千里战略大转移',
+      },
+      {
+        id: 'hn_street', yaw: -159, pitch: -8, tag: '04',
+        label: '街巷里的乡亲', sub: '转身望向街市', title: '会师时的街巷',
+        stat: '会宁 · 街景', detail: '离开城楼的方向，沿街可以看到提着篮子的乡亲。这幅画借街巷中的相迎，表现会师时人们的喜悦。试着再转回城楼，找一找人群中相握的双手。',
       },
     ],
   },

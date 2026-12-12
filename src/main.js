@@ -2,6 +2,10 @@ import './styles/cinema.css';
 import './styles/immersive-3d.css';
 import './styles/refinement.css';
 import './styles/ink-scroll.css';
+import './styles/projection.css';
+import './styles/classroom.css';
+import {FilmGraphics} from './engine/FilmGraphics.js';
+import originalScore from './assets/audio/passage.mp3';
 import { STORYBOARD } from './data/storyboard.js';
 import { STATIONS, DUAL_PROFILE } from './data/longMarchData.js';
 import { CinemaStage } from './engine/CinemaStage.js';
@@ -14,14 +18,15 @@ import { PanoramaTheater } from './engine/PanoramaTheater.js';
 import { SandboxWorkbench } from './ui/SandboxWorkbench.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  const bootParams = new URLSearchParams(window.location.search);
-  const directEntry =
-    bootParams.has('mode') || bootParams.has('ch') || /(?:^|\/)quiz\.html$/.test(window.location.pathname);
-  if (directEntry) {
-    document.getElementById('ink-preloader')?.remove();
-    document.body.classList.remove('ink-loading');
-  }
-
+  // Project the exact QR already rendered by the current view (including LAN overrides).
+  const qrDialog = document.getElementById('project-qr');
+  document.addEventListener('click', (event) => {
+    const source = event.target.closest('[data-project-qr]')?.querySelector('img');
+    if (!source?.naturalWidth) return;
+    qrDialog.querySelector('img').src = source.src;
+    qrDialog.showModal();
+  });
+  qrDialog.addEventListener('keydown', event => event.stopPropagation());
   const cinemaAppEl = document.getElementById('cinema-app');
   const exhibitionEl = document.getElementById('exhibition-hall');
   const quizEl = document.getElementById('quiz-stage');
@@ -41,6 +46,30 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const audio = new AudioDirector();
+  const graphics = new FilmGraphics(cinemaAppEl);
+  const score = new Audio(originalScore);
+  score.volume = .78;
+  const before = STORYBOARD.map((_,n)=>STORYBOARD.slice(0,n).reduce((a,c)=>a+c.duration,0));
+  let showCharts = false;
+  let hideTimer;
+  function revealControls() {
+    cinemaAppEl.classList.remove('quiet');
+    clearTimeout(hideTimer);
+    if (playing) hideTimer=setTimeout(()=>{
+      if(playing && !drawerOpen && !cinemaAppEl.querySelector('.letterbox-bottom:hover,.letterbox-top:hover'))
+        cinemaAppEl.classList.add('quiet');
+    },2300);
+  }
+  cinemaAppEl.addEventListener('pointermove',revealControls);
+  cinemaAppEl.addEventListener('pointerdown',revealControls);
+  cinemaAppEl.addEventListener('focusin',revealControls);
+  function syncScore() {
+    if(window.__CUSTOM_BGM_URL__) return;
+    const time=before[chapterIdx]+chapterElapsed;
+    if(Math.abs(score.currentTime-time)>.32) score.currentTime=time;
+    if(playing && score.paused) score.play().catch(()=>{});
+    if(!playing) score.pause();
+  }
   const theaters = new VisualTheaters(document.getElementById('visual-theater-root'), {
     onOpenQuiz: () => enterQuizView(),
   });
@@ -136,6 +165,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // 五幕视图切换：静态实物展厅 <-> 360° VR实景 <-> 3D沙盘推演台 <-> 2.39:1交互纪录片 <-> 实时排行测验
   // =========================================================================
   function clearBodyViewClasses() {
+    score.pause();
+    theaters.hide();
+    audio.pauseAll();
+    if(stage) {
+      stage.autoOrbitEnabled=true;
+      stage.sandtable.standard.visible=false;
+      stage.setSandboxOptions({showCallouts:true,layers:{tactics:true,borders:true}});
+    }
+    cinemaAppEl.classList.remove('quiet','show-chart','studying');
     document.body.classList.remove('view-exhibition', 'view-cinema', 'view-quiz', 'view-vr', 'view-sandbox');
   }
 
@@ -226,6 +264,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cinemaAppEl.classList.add('active');
     cinemaAppEl.setAttribute('aria-hidden', 'false');
 
+    showCharts=false;
+    document.getElementById('btn-charts').ariaPressed='false';
     const stg = ensureStage();
     // 触发一次尺寸同步，确保由隐藏切出后 WebGL 画布尺寸精确匹配视口
     window.dispatchEvent(new Event('resize'));
@@ -247,7 +287,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function showPaintingLayer(srcA, srcB = null, objPos = 'center center') {
     inPaintingLayer = true;
     ensureStage().enterPaintingMode();
-    if (paintingImgA.src !== srcA) paintingImgA.src = srcA;
+    if (paintingImgA.src !== srcA) {
+      paintingImgA.src=srcA;
+      paintingImgA.animate([{opacity:.08},{opacity:1}],{duration:650,easing:'ease-out'});
+    }
     paintingImgA.style.objectPosition = objPos;
     if (srcB) {
       if (paintingImgB.src !== srcB) paintingImgB.src = srcB;
@@ -263,8 +306,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updatePaintingMotion(progress, crossfadeMix = 0) {
     if (!inPaintingLayer) return;
-    const scale = 1.03 + progress * 0.06;
-    const shiftY = -0.7 + progress * 0.9;
+    const shots=STORYBOARD[chapterIdx].segments;
+    const local=(chapterElapsed-shots[activeSegIdx].t0)/((shots[activeSegIdx+1]?.t0??STORYBOARD[chapterIdx].duration)-shots[activeSegIdx].t0);
+    const scale=1.018+((chapterIdx+activeSegIdx)%2?1-local:local)*.096;
+    const shiftY=.18;
     const tf = `scale(${scale.toFixed(4)}) translate3d(0, ${shiftY.toFixed(2)}%, 0)`;
     paintingImgA.style.transform = tf;
     if (paintingImgB.style.display !== 'none') {
@@ -317,8 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (seg.mode === 'terrain') {
       hidePaintingLayer();
-      const hasCard = Boolean(ch.theater) && !drawerOpen;
-      stg.enterTerrain(seg.stationIdx ?? ch.stationIdx, seg.preset, false, hasCard, immediate);
+      stg.setSandboxOptions({showCallouts:showCharts,autoOrbit:false,layers:{borders:showCharts,tactics:showCharts}});
+      stg.enterTerrain(ch.stationIdx,seg.preset,false,false,true);
+      stg.controls.enabled=false;
     } else {
       showPaintingLayer(seg.imgA, seg.imgB || null, seg.objPos || 'center center');
     }
@@ -364,6 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applyTheaterForChapter(ch, elapsedSec) {
+    if (!showCharts) return;
     if (inFreeTerrain || drawerOpen) {
       theaters.hide();
       return;
@@ -421,8 +468,9 @@ document.addEventListener('DOMContentLoaded', () => {
     lbChapterIndicator.innerHTML = `<span>${ch.cnNum}</span>${ch.title} · ${ch.dateCn}`;
     chButtons.forEach((b, i) => b.classList.toggle('active', i === chapterIdx));
 
-    ftcDate.textContent = `${ch.cnNum} · ${ch.dateCn}`;
-    ftcTitle.textContent = ch.title;
+    ftcTitle.textContent=ch.title.split(' · ')[0];
+    ftcDate.textContent='第'+ch.cnNum+'幕　 ───　 '+ch.dateCn;
+    filmTitleCard.animate([{opacity:0,translate:'-16px 0'},{opacity:1,translate:'0 0'}],{duration:1050,easing:'ease-out'});
     ftcCaption.textContent = ch.caption;
 
     updateArchiveDrawer(ch);
@@ -446,12 +494,19 @@ document.addEventListener('DOMContentLoaded', () => {
     setSubtitle(activeCue || null);
 
     audio.setMood(ch.mood);
+    graphics.lastShot=null;
+    if(stage) stage.sandtable.standard.visible=false;
+    playing=autoPlayAudio;
+    syncScore();
+    updatePlayUI();
     if (autoPlayAudio) {
       audio.playSubHit();
       audio.playVoice(ch.audio);
       if (startOffsetSec > 0) audio.voiceAudio.currentTime = startOffsetSec;
-      playing = true;
-      updatePlayUI();
+    } else {
+      audio.pauseAll();
+      audio.voiceAudio.src=ch.audio;
+      audio.voiceAudio.currentTime=Math.min(startOffsetSec,ch.voiceDuration);
     }
   }
 
@@ -477,14 +532,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updatePlayUI() {
+    syncScore();
+    revealControls();
     btnTogglePlay.textContent = playing ? '⏸ 暂停' : '▶ 播放';
     pauseBadge.classList.toggle('visible', viewMode === 'cinema' && started && !playing && !drawerOpen);
   }
 
   function setArchiveOpen(open) {
     drawerOpen = open;
+    cinemaAppEl.classList.toggle('studying',open);
     archiveDrawer.classList.toggle('open', open);
     btnArchive.classList.toggle('active', open);
+    if (!open && inFreeTerrain && viewMode==='cinema') {
+      inFreeTerrain = false;
+      loadChapter(chapterIdx,false,chapterElapsed,true);
+    }
     if (open) {
       theaters.hide();
       if (playing) {
@@ -553,6 +615,8 @@ document.addEventListener('DOMContentLoaded', () => {
       updatePaintingMotion(p, mix);
     }
 
+    if (!inFreeTerrain && !drawerOpen) graphics.frame(ch,segIdx,chapterElapsed,chapterIdx,stage,playing);
+    if (playing && Math.abs(score.currentTime-(before[chapterIdx]+chapterElapsed))>.65) syncScore();
     applyTheaterForChapter(ch, chapterElapsed);
 
     let elapsedBefore = 0;
@@ -590,7 +654,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   btnMute.addEventListener('click', () => {
     const muted = audio.toggleMute();
+    score.muted=muted;
     btnMute.textContent = muted ? '取消静音' : '音效';
+  });
+  const chartsButton=document.getElementById('btn-charts');
+  chartsButton.addEventListener('click',()=>{
+    showCharts=!showCharts;
+    chartsButton.ariaPressed=String(showCharts);
+    cinemaAppEl.classList.toggle('show-chart',showCharts);
+    if(!showCharts) theaters.hide();
+    ensureStage().setSandboxOptions({showCallouts:showCharts,layers:{borders:showCharts,tactics:showCharts}});
   });
   btnArchive.addEventListener('click', () => setArchiveOpen(!drawerOpen));
   btnOpenVr?.addEventListener('click', () => enterVrView(0, false));
@@ -602,6 +675,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (inFreeTerrain) {
       hidePaintingLayer();
       theaters.hide();
+      ensureStage().setSandboxOptions({showCallouts:true,autoOrbit:true,layers:{borders:true,tactics:true}});
       ensureStage().enterTerrain(STORYBOARD[chapterIdx].stationIdx, null, true, false);
       btnFreeTerrain.textContent = '返回当前章节纪录片画面';
       filmTitleCard.classList.remove('visible');
@@ -639,6 +713,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('keydown', (e) => {
     if (viewMode !== 'cinema') return;
+    revealControls();
+    if(e.code==='KeyG') {chartsButton.click();return}
     if (e.code === 'Space') {
       e.preventDefault();
       togglePlayPause();
@@ -689,7 +765,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const qDrawer = params.get('drawer') === '1';
 
   if (qMode === 'quiz' || window.location.hash === '#quiz') {
-    // 线上访问旧 ?mode=quiz 链接时自动跳转至严格隔离的 34KB 独立答题页 quiz.html
+    // 线上访问旧 ?mode=quiz 链接时自动跳转至严格隔离的 独立答题页 quiz.html
     if (/^https?:/i.test(window.location.protocol) && !params.get('stay')) {
       const room = params.get('room');
       const target = new URL('./quiz.html', window.location.href);

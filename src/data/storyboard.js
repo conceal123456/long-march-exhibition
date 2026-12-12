@@ -7,6 +7,9 @@ import ch04Audio from '../assets/audio/ch04.mp3';
 import ch05Audio from '../assets/audio/ch05.mp3';
 import ch06Audio from '../assets/audio/ch06.mp3';
 
+import night from '../assets/ink/night.webp';
+import summit from '../assets/ink/summit.webp';
+import img04 from '../assets/04_chishui.jpg';
 import img01 from '../assets/01_ruijin.jpg';
 import img02 from '../assets/02_xiangjiang.jpg';
 import img03 from '../assets/03_zunyi.jpg';
@@ -36,11 +39,12 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch01.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch01.cues,
     mood: 'somber',
-    titleShow: [0.3, 7.4],
-    // 0–7.8s 夜渡于都河历史油画 -> 7.8s起 切入 3D 赣南沙盘展示 8.6万出征与 50万+ 封锁态势
+    titleShow: [0.05, 4.65],
     segments: [
-      { t0: 0, mode: 'painting', imgA: img01, objPos: '38% center' },
-      { t0: 7.8, mode: 'terrain', preset: 'yudu', stationIdx: 0 },
+      {t0:0,mode:'painting',imgA:night,weather:'fire'},
+      {t0:5.2,mode:'painting',imgA:img01,weather:'fire'},
+      {t0:11.5,mode:'terrain',preset:'yudu',flight:[0,.092,-.5, .25,48,29]},
+      {t0:18.7,mode:'painting',imgA:night,weather:'fire'},
     ],
     theater: 'yudu',
   },
@@ -57,11 +61,11 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch02.duration + 1.8).toFixed(2)),
     subtitles: exactSubtitles.ch02.cues,
     mood: 'somber',
-    titleShow: [0.3, 7.4],
-    // 0–16.0s 3D 湘江三面立体合围兵棋 -> 16.0s起 随“锐减至三万余人”切入血战湘江悲壮油画
+    titleShow: [0.05, 3.95],
     segments: [
-      { t0: 0, mode: 'terrain', preset: 'xiangjiang', stationIdx: 1 },
-      { t0: 16.0, mode: 'painting', imgA: img02, objPos: '36% center' },
+      {t0:0,mode:'painting',imgA:img02,weather:'fire'},
+      {t0:4.35,mode:'terrain',preset:'xiangjiang',flight:[.092,.125,.51,-.22,36,27]},
+      {t0:13.9,mode:'painting',imgA:img02,weather:'fire'},
     ],
     theater: 'xiangjiang',
     attritionStart: 13.6,
@@ -80,12 +84,12 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch03.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch03.cues,
     mood: 'somber',
-    titleShow: [0.3, 7.4],
-    // 0–5.8s 遵义会议油画 -> 5.8–16.8s 3D 四渡赤水迂回沙盘 -> 16.8s起 巧渡金沙江七条木船油画
+    titleShow: [0.05, 5.32],
     segments: [
-      { t0: 0, mode: 'painting', imgA: img03, objPos: '38% center' },
-      { t0: 5.8, mode: 'terrain', preset: 'chishui', stationIdx: 3 },
-      { t0: 16.8, mode: 'painting', imgA: img05, objPos: '36% center' },
+      {t0:0,mode:'painting',imgA:img03},
+      {t0:5.82,mode:'terrain',preset:'chishui',flight:[.25,.375,.25,-.35,32,35]},
+      {t0:13.65,mode:'painting',imgA:img04},
+      {t0:16.5,mode:'painting',imgA:img05},
     ],
     theater: 'chishui',
   },
@@ -102,11 +106,11 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch04.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch04.cues,
     mood: 'somber',
-    titleShow: [0.3, 7.4],
-    // 0–5.0s 3D 大渡河峡谷急行路线 -> 5.0s起 切入飞夺泸定桥油画 + 右侧工程剖面蓝图
+    titleShow: [0.05, 4.6],
     segments: [
-      { t0: 0, mode: 'terrain', preset: 'luding', stationIdx: 5 },
-      { t0: 5.0, mode: 'painting', imgA: img06, objPos: '36% center' },
+      {t0:0,mode:'painting',imgA:img06,weather:'rain'},
+      {t0:5.12,mode:'terrain',preset:'luding',flight:[.54,.625,1.16,.32,40,22]},
+      {t0:10.28,mode:'painting',imgA:img06,weather:'fire'},
     ],
     assaultStart: 15.0,
     assaultEnd: 20.8,
@@ -125,19 +129,12 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch05.duration + 1.6).toFixed(2)),
     subtitles: exactSubtitles.ch05.cues,
     mood: 'somber',
-    titleShow: [0.3, 8.0],
-    // 0–3.2s 3D 川西雪峰 -> 3.2s起 夹金山->松潘草地高清油画叠化（主体构图左偏，避让右侧玻璃卡片）
+    titleShow: [0.05, 2.85],
     segments: [
-      { t0: 0, mode: 'terrain', preset: 'jiajin', stationIdx: 6 },
-      {
-        t0: 3.2,
-        mode: 'painting',
-        imgA: img07,
-        imgB: img08,
-        objPos: '24% center',
-        crossfadeStart: 0.42,
-        crossfadeEnd: 0.56,
-      },
+      {t0:0,mode:'painting',imgA:img07,weather:'snow'},
+      {t0:6.71,mode:'terrain',preset:'jiajin',flight:[.75,.875,-.3,.49,36,21]},
+      {t0:11.74,mode:'painting',imgA:img08,weather:'rain'},
+      {t0:18.36,mode:'painting',imgA:img07,weather:'snow'},
     ],
     theater: 'jiajin',
   },
@@ -154,11 +151,11 @@ export const STORYBOARD = [
     duration: Number((exactSubtitles.ch06.duration + 2.4).toFixed(2)),
     subtitles: exactSubtitles.ch06.cues,
     mood: 'triumph',
-    titleShow: [0.3, 8.0],
-    // 0–11.6s 3D 三大主力三路汇合沙盘 -> 11.6s起 切入会宁金色会师油画 + 结语及扫码答题入口
+    titleShow: [0.05, 5.5],
     segments: [
-      { t0: 0, mode: 'terrain', preset: 'huining', stationIdx: 8 },
-      { t0: 11.6, mode: 'painting', imgA: img09, objPos: '38% center' },
+      {t0:0,mode:'painting',imgA:img09},
+      {t0:6.73,mode:'terrain',preset:'huining',flight:[.875,1,.13,-.13,72,46]},
+      {t0:13.5,mode:'painting',imgA:summit,weather:'gold'},
     ],
     theater: 'huining',
   },

@@ -3,86 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="铁血长征 · 入党积极分子专题数字展馆：九件馆藏文物、六幕 3D 战史纪录片、四境 360° 实景与随堂测验。" />
+  <meta name="description" content="铁血长征 · 入党积极分子专题数字展馆：九件馆藏文物、六幕 3D 战史纪录片、四境 360° 绘景与随堂测验。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308090B'/%3E%3Cpolygon points='16,5 19.2,12.6 27.5,13.3 21.1,18.7 23.1,26.8 16,22.4 8.9,26.8 10.9,18.7 4.5,13.3 12.8,12.6' fill='%23B9524B'/%3E%3C/svg%3E" />
   <title>铁血长征 · 入党积极分子专题数字展馆 (1934–1936)</title>
-  <style>
-    #ink-preloader {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      background: #f2eadb;
-      color: #1d1914;
-      transition: opacity 0.9s ease, visibility 0.9s ease;
-    }
-    #ink-preloader.is-done {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    body.ink-loading {
-      overflow: hidden;
-    }
-    .ink-loader-content {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      text-align: center;
-    }
-    .ink-loader-kicker {
-      font-family: "Songti SC", "SimSun", serif;
-      font-size: 11px;
-      letter-spacing: 0.32em;
-      color: #6e6252;
-    }
-    .ink-loader-title {
-      font-family: "Ma Shan Zheng", "KaiTi", "STKaiti", serif;
-      font-size: clamp(64px, 8vw, 108px);
-      font-weight: 400;
-      line-height: 1.1;
-      color: #211b15;
-      letter-spacing: 0.08em;
-    }
-    .ink-loader-rule {
-      width: 160px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #8d302c, transparent);
-      animation: inkRule 1.8s ease both;
-    }
-    .ink-loader-sub {
-      font-family: "Songti SC", "SimSun", serif;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      color: #756858;
-    }
-    @keyframes inkRule {
-      from { transform: scaleX(0); opacity: 0; }
-      to { transform: scaleX(1); opacity: 1; }
-    }
-  </style>
 </head>
-<body class="view-exhibition ink-loading">
-  <div id="ink-preloader" role="status" aria-live="polite">
-    <div class="ink-loader-painting" aria-hidden="true"></div>
-    <div class="ink-loader-wash wash-a" aria-hidden="true"></div>
-    <div class="ink-loader-wash wash-b" aria-hidden="true"></div>
-    <div class="ink-loader-content">
-      <span class="ink-loader-kicker">一九三四 — 一九三六</span>
-      <strong class="ink-loader-title">墨染山河</strong>
-      <span class="ink-loader-rule"></span>
-      <span class="ink-loader-sub">铁血长征 · 数字长卷</span>
-    </div>
-  </div>
-  <!-- ======================================================================
-       幕一 · 静态数字实物展厅（食 · 衣 · 械 馆藏实拍文物 + 放映与扫码入口）
-       ====================================================================== -->
-  <div id="exhibition-hall" class="exhibition-hall active" aria-label="铁血长征静态实物数字展厅"></div>
+<body class="view-exhibition">
+  <div id="exhibition-hall" class="exhibition-hall active" aria-label="红军长征数字展馆"></div>
 
   <!-- ======================================================================
        幕二 · 2.39:1 宽银幕交互纪录片舞台（严格四层隔离：L1 3D / L2 油画 / L3 安全区 / L4 黑边字幕）
@@ -117,7 +43,7 @@
     <!-- L4 · 电影黑边、字幕、底栏控制与历史档案抽屉 (z-index: 100+) -->
     <header class="letterbox-top">
       <div class="lb-top-left">
-        <button id="btn-back-exhibition" class="lb-back-btn" type="button" title="返回实物数字展厅">← 实物展厅</button>
+        <button id="btn-back-exhibition" class="lb-back-btn" type="button" title="返回实物数字展厅">← 返回展馆</button>
         <div class="lb-brand">
           <span class="lb-seal"></span>
           <span>铁血长征 · 一九三四 — 一九三六</span>
@@ -171,8 +97,8 @@
         <button id="btn-next-ch" class="cap-btn" type="button" title="下一章 [→]">›</button>
         <span class="cap-sep"></span>
         <button id="btn-mute" class="cap-btn" type="button" title="静音开关 [M]">音效</button>
-        <button id="btn-archive" class="cap-btn" type="button" title="查阅历史档案 [D]">档案</button>
-        <button id="btn-open-vr" class="cap-btn" type="button" title="进入 360° VR 实景 [V]">VR 实景</button>
+        <button id="btn-charts" class="cap-btn" type="button" aria-pressed="false" title="开关数据图解 [G]">图解</button><button id="btn-archive" class="cap-btn" type="button" title="查阅历史档案 [D]">档案</button>
+        <button id="btn-open-vr" class="cap-btn" type="button" title="进入 360° VR 全景 [V]">VR 全景</button>
         <button id="btn-open-quiz" class="cap-btn" type="button" title="随堂扫码测验 [Q]">随堂测验</button>
         <button id="btn-fullscreen" class="cap-btn" type="button" title="全屏影院模式 [F]">全屏</button>
       </div>
@@ -235,7 +161,7 @@
   </div>
 
   <!-- ======================================================================
-       幕二·拓展 · 360° VR 实景沉浸漫游剧场（4 大史诗长征实景球面全景 + 世界热点）
+       幕二·拓展 · 360° VR 全景沉浸漫游剧场（4 大史诗长征实景球面全景 + 世界热点）
        ====================================================================== -->
   <div id="vr-stage" class="vr-stage" aria-hidden="true" aria-label="铁血长征 360度全景沉浸漫游"></div>
 
@@ -244,6 +170,15 @@
        ====================================================================== -->
   <div id="quiz-stage" class="quiz-stage" aria-hidden="true" aria-label="长征党史随堂测验"></div>
 
+  <dialog id="project-qr" aria-label="扫码参与随堂测验">
+    <div>
+      <small>铁血长征　/　随堂测验</small>
+      <h2>请扫码<br>参与答题</h2>
+      <p>随机 5 题　·　每题 20 分</p>
+    </div>
+    <img alt="随堂测验二维码" />
+    <form method="dialog" style="position:absolute;inset:0;pointer-events:none"><button style="pointer-events:auto">关闭 ×</button></form>
+  </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

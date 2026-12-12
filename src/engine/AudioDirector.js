@@ -137,7 +137,7 @@ export class AudioDirector {
     this.voiceAudio.muted = this.muted;
     this.voiceAudio.volume = 0.96;
     if (this.ctx && this.droneGain) {
-      this.droneGain.gain.setTargetAtTime(0.18, this.ctx.currentTime, 0.5);
+      this.droneGain.gain.setTargetAtTime(0.055, this.ctx.currentTime, 0.5);
     }
     return this.voiceAudio.play().catch(() => {});
   }
@@ -146,7 +146,7 @@ export class AudioDirector {
     this.voiceAudio.pause();
     if (this.bgmAudio) this.bgmAudio.pause();
     if (this.ctx && this.droneGain) {
-      this.droneGain.gain.setTargetAtTime(0.04, this.ctx.currentTime, 0.4);
+      this.droneGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
     }
   }
 
@@ -157,7 +157,7 @@ export class AudioDirector {
     }
     if (this.bgmAudio && !this.muted) this.bgmAudio.play().catch(() => {});
     if (this.ctx && this.droneGain) {
-      this.droneGain.gain.setTargetAtTime(0.18, this.ctx.currentTime, 0.5);
+      this.droneGain.gain.setTargetAtTime(0.055, this.ctx.currentTime, 0.5);
     }
   }
 

@@ -83,8 +83,8 @@ export class CinemaStage {
     const h = this.container.clientHeight || window.innerHeight;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x050608);
-    this.scene.fog = new THREE.FogExp2(0x050608, 0.0017);
+    this.scene.background = new THREE.Color(0x17212b);
+    this.scene.fog = new THREE.FogExp2(0x17212b, 0.0017);
 
     this.camera = new THREE.PerspectiveCamera(37, w / h, 0.3, 640);
     this.camera.position.set(36, 92, 168);
@@ -121,11 +121,11 @@ export class CinemaStage {
 
   _initStudioLighting() {
     // 1. 柔和冷岩环境半球光
-    const hemi = new THREE.HemisphereLight(0x889cb4, 0x0e1116, 0.88);
+    const hemi = new THREE.HemisphereLight(0xafc8e2, 0x101720, 1.06);
     this.scene.add(hemi);
 
     // 2. 西北侧暖青铜雕刻主光（贴合真实山脊法线）
-    const keyLight = new THREE.DirectionalLight(0xffe7c4, 1.32);
+    const keyLight = new THREE.DirectionalLight(0xffdda6, 1.85);
     keyLight.position.set(-88, 82, -62);
     this.scene.add(keyLight);
 
@@ -135,7 +135,7 @@ export class CinemaStage {
     this.scene.add(rimLight);
 
     // 4. 战区追踪暖金色顶侧聚光灯（随相机聚焦平滑移动，突出核心战区、压暗远处边缘山脉）
-    this.zoneSpot = new THREE.SpotLight(0xffe0a6, 125, 220, Math.PI / 4.2, 0.86, 1.15);
+    this.zoneSpot = new THREE.SpotLight(0xffe4be, 185, 220, Math.PI / 4.2, 0.86, 1.15);
     this.zoneSpot.position.set(0, 62, 18);
     this.zoneSpotTarget = new THREE.Object3D();
     this.zoneSpotTarget.position.set(-2, 2, 4);
@@ -229,8 +229,8 @@ export class CinemaStage {
     const v = new THREE.Vector3();
 
     const safeTop = Math.max(88, Math.round(h * 0.085));
-    const safeBottom = h - 160;
-    const titleZone = { x0: 0, y0: 0, x1: Math.min(540, w * 0.36), y1: safeTop + 132 };
+    const safeBottom = h*.78;
+    const titleZone = { x0: 0, y0: 0, x1: Math.min(540, w * 0.36), y1: Math.max(safeTop + 132,h*.39) };
     const rightLimit = this.hasRightPanel ? w - Math.min(486, Math.max(408, w * 0.27)) : w - 28;
     const leftLimit = 22;
 
@@ -374,7 +374,7 @@ export class CinemaStage {
     this._setL1Visible(true);
     this.sandtable.clearTacticalArrows();
     this.controls.enabled = true;
-    this.scene.fog.density = 0.0019;
+    this.scene.fog.density = 0.006;
     this.sandtable.setProgressStation(stationIndex, revealAll, immediate);
 
     const wp = this.sandtable.getStationWorldPos(stationIndex);
@@ -467,10 +467,10 @@ export class CinemaStage {
 
   resetSandboxOverview(immediate = false) {
     this.mode = 'terrain';
-    this.hasRightPanel = true;
+    this.hasRightPanel = false;
     this._setL1Visible(true);
     this.controls.enabled = true;
-    this.scene.fog.density = 0.0015;
+    this.scene.fog.density = 0.0034;
     this._setCallouts('overview');
     this._flyCamera({ x: 16, y: 92, z: 132 }, { x: 0, y: 2.5, z: 2 }, 1.35, 'power3.inOut', immediate);
   }
@@ -478,6 +478,18 @@ export class CinemaStage {
   /**
    * 切入 L2 纯电影油画画幅时，严格隐藏并冻结 L1 WebGL 3D 沙盘渲染，杜绝边角穿帮
    */
+  followRoute(progress,angle,distance,rise,snap=false) {
+    const p=this.sandtable.mark(progress);
+    const blend=snap ? 1 : .12;
+    this.controls.target.lerp(p.clone().add(new THREE.Vector3(0,1.6,0)),blend);
+    const pos=p.clone().add(new THREE.Vector3(Math.sin(angle)*distance,rise,Math.cos(angle)*distance));
+    this.camera.position.lerp(pos,blend);
+    this.zoneSpot.position.set(p.x-9,p.y+26,p.z+10);
+    this.zoneSpotTarget.position.copy(p);
+    this.sandtable.setContinuousProgress(progress);
+    this.controls.update();
+  }
+
   enterPaintingMode() {
     this.mode = 'painting';
     this._setCallouts(null);
@@ -518,6 +530,7 @@ export class CinemaStage {
         if (this.calloutsVisible) this._updateCallouts();
       }
 
+      this.sandtable.standard.rotation.y=this.controls.getAzimuthalAngle();
       this.renderer.render(this.scene, this.camera);
     };
     tick();

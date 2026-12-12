@@ -1,0 +1,48 @@
+.exam,.demobar,.class-stat,.board-tools,.sq-container,.sq-header {
+  --ink:#291f19;--paper:#faf3e6;--red:#992a1b;--hair:#957e5b55;
+  --song:Arial,"Songti SC",STSong,SimSun,serif;
+  color:var(--ink);font:16px Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:lining-nums tabular-nums;
+}
+.exam button,.demobar button,.board-tools button,.sq-container button {
+  background:none;color:inherit;border:0;padding:0;cursor:pointer;font:inherit;
+}
+.exam {margin:auto;width:100%;text-align:left}
+.exam nav,.exam nav button,.question-meta,.exam footer,.demobar,.board-tools {display:flex;align-items:center;justify-content:space-between}
+.exam nav {gap:1.3vw}
+.exam nav button {height:52px;flex:1;gap:8px;color:#735f49;font:bold 17px Arial}
+.exam nav i {height:2px;flex:1;background:var(--hair)}
+.exam nav button[aria-current] {color:var(--red);font-size:26px}
+.exam nav button:is(.filled,.right) i,.exam nav button[aria-current] i {background:currentColor}
+.exam .right,.exam nav button.filled {color:#19604e}
+.exam .miss,.exam nav button.miss {color:#a32a19}
+.exam nav button[aria-current] span {text-decoration:underline;text-underline-offset:6px}
+.exam .question-meta {color:#735d43;margin:clamp(12px,2.4vh,38px) auto 12px;font-size:14px;letter-spacing:.09em}
+.question-meta strong {font:bold clamp(16px,1.26vw,25px) var(--song);color:var(--red)}
+.exam h2 {font:bold clamp(23px,2.05vw,40px)/1.56 var(--song);margin:0 0 3vh;text-wrap:pretty}
+.answers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.exam .answer {display:flex;gap:1em;align-items:center;color:var(--ink);background:#fffdf6bf;border:1px solid var(--hair);padding:1em 1.2em;min-height:clamp(66px,9vh,112px);font:500 clamp(17px,1.36vw,27px)/1.5 Arial,"Microsoft YaHei",sans-serif;text-align:left;transition:background .18s}
+.exam .answer b {font:bold 1.16em Arial;color:#996635;min-width:1.55em;border-right:1px solid var(--hair)}
+.exam .answer i {margin-left:auto;font:600 1.15em Arial}
+.exam .answer:is(.chosen,.miss) {color:var(--red);background:#fae6d7;border-color:#b45035}
+.exam .answer.right {background:#e5eee2;color:#18543d;border-color:#508169}
+.exam .answer:is(.right,.chosen,.miss) b {color:inherit}
+@media(hover:hover){.exam .answer:hover:enabled {box-shadow:inset 0 0 0 1px #b04a2d}}
+.exam footer {margin:3.5vh 0 0;padding:2.4vh 0 0;border-top:1px solid var(--hair);gap:8px}
+.exam footer span {font-size:15px;color:#765b44}
+.exam footer button,.demobar button,.board-tools button,.sq-container .sq-footer-actions button,.sq-container .sq-retry-btn {color:var(--red);font-weight:bold;padding:10px 0}
+.exam footer button.continue,.sq-container .sq-btn-primary {background:var(--red);color:white;padding:15px 1.8em;font:bold 18px var(--song);letter-spacing:.1em}
+.exam button:disabled {cursor:default}
+.exam footer button:disabled {opacity:.42}
+.exam .insight {line-height:1.85;margin-top:1.6em;border-left:2px solid;padding-left:1em;font-size:clamp(16px,1.2vw,23px)}
+@media(max-width:740px){
+  .answers {grid-template-columns:1fr;gap:10px}
+  .exam .answer {min-height:54px;padding:12px 14px;font-size:16px;gap:12px}
+  .exam h2 {font-size:clamp(18px,5.1vw,25px);margin-bottom:18px}
+  .exam .question-meta {font-size:12px;margin-top:6px}
+  .exam footer {margin-top:22px;padding-top:16px}
+  .exam footer button.continue {padding:14px 15px;font-size:16px;letter-spacing:0}
+  .exam footer span,.exam nav button {font-size:13px}
+  .exam nav button {gap:4px}
+  .exam nav button[aria-current] {font-size:19px}
+  .exam .insight {font-size:15px}
+}

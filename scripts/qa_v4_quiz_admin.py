@@ -6,60 +6,61 @@ V4 端到端全量质检脚本：
 4. 主展馆大屏 (1920x1080) 测试幕三内置「实时排行榜（管理员端）」与旧 ?mode=quiz 自动跳转隔离
 """
 
-import os
-import subprocess
-import sys
-import time
+import tempfile
+from http.server import ThreadingHTTPServer
+from threading import Thread
+import classroom_quiz_server as classroom
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_DIR = Path(r"C:\Users\15156\.gemini\antigravity\brain\1449836f-bd6f-4c0f-96f0-6cb7c718dbec\qa_v4_frames")
+OUT_DIR = ROOT / "node_modules" / "classroom-qa"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-BASE = "http://127.0.0.1:8088"
-DB_FILE = ROOT / "classroom_quiz_records.db"
 
 
-def wait_server(timeout=10.0):
-    import urllib.request
-    t0 = time.time()
-    while time.time() - t0 < timeout:
-        try:
-            with urllib.request.urlopen(f"{BASE}/api/health", timeout=2) as r:
-                if r.status == 200:
-                    return True
-        except Exception:
-            time.sleep(0.25)
-    return False
+def complete_round(page, choice):
+    page.wait_for_selector(".exam")
+    assert page.locator(".exam nav button").count() == 5
+    assert page.locator(".answer").count() == 4
+    for i in range(5):
+        page.locator(".answer").nth(choice).click()
+        if i == 0:
+            page.locator(".answer").nth((choice + 1) % 4).click()
+            page.locator(".answer").nth(choice).click()
+        if i < 4:
+            page.click(".exam .continue")
+    page.click("[data-exam-action=submit]")
+    page.wait_for_selector(".sq-result .sq-sync-row.ok")
+    page.click('[data-step-question="4"]')
+    assert page.locator(".insight").count() == 1
 
 
 def main():
-    if DB_FILE.exists():
-        DB_FILE.unlink()
+    # Never open the production database or an externally reachable socket.
+    temporary = tempfile.TemporaryDirectory()
+    classroom.DB_PATH = Path(temporary.name) / "test.db"
+    classroom.init_db()
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), classroom.ClassroomQuizHandler)
+    BASE = f"http://127.0.0.1:{srv.server_port}"
+    Thread(target=srv.serve_forever, daemon=True).start()
 
-    env = dict(os.environ)
-    env["NO_OPEN_BROWSER"] = "1"
-    srv = subprocess.Popen(
-        [sys.executable, str(ROOT / "scripts" / "classroom_quiz_server.py")],
-        cwd=str(ROOT),
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
+    def isolated(context):
+        context.add_init_script("window.__LM_LOCAL_API__=true")
+        context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/") else route.abort())
+        return context
 
     errors = []
     try:
-        assert wait_server(), "Classroom quiz server failed to start on 8088"
 
         with sync_playwright() as p:
             browser = p.chromium.launch(
-                channel="msedge",
+                channel="chrome",
                 headless=True,
                 args=["--enable-webgl", "--ignore-gpu-blocklist"],
             )
 
             # ---- 1. Mobile standalone quiz.html (390x844) ----
-            mctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+            mctx = isolated(browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True))
             mpage = mctx.new_page()
             mpage.on("pageerror", lambda e: errors.append(f"mobile pageerror: {e}"))
             mpage.on("console", lambda m: errors.append(f"mobile console {m.type}: {m.text}") if m.type == "error" else None)
@@ -82,14 +83,8 @@ def main():
             mpage.fill("#sq-name", "张明远")
             mpage.fill("#sq-group", "第一党小组")
             mpage.click("button[type='submit']")
-            mpage.wait_for_selector(".sq-card")
-            card_cnt = mpage.locator(".sq-card").count()
-            assert card_cnt == 5, f"Expected 5 random cards, got {card_cnt}"
             mpage.screenshot(path=str(OUT_DIR / "v4_02_quiz_mobile_questions.png"))
-
-            for i in range(5):
-                mpage.locator(".sq-card").nth(i).locator(".sq-opt").first.click()
-            mpage.click("[data-sq-action='submit']")
+            complete_round(mpage, 0)
             mpage.wait_for_selector(".sq-result")
             mpage.wait_for_timeout(800)
             sync_txt = mpage.locator("#sq-sync-row").inner_text()
@@ -100,17 +95,13 @@ def main():
             mpage.screenshot(path=str(OUT_DIR / "v4_03_quiz_mobile_result.png"))
 
             # Student 2 submits via second mobile context
-            mctx2 = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+            mctx2 = isolated(browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True))
             mpage2 = mctx2.new_page()
             mpage2.goto(f"{BASE}/quiz.html", wait_until="networkidle")
             mpage2.fill("#sq-name", "李思琪")
             mpage2.fill("#sq-group", "第二党小组")
             mpage2.click("button[type='submit']")
-            mpage2.wait_for_selector(".sq-card")
-            for i in range(5):
-                mpage2.locator(".sq-card").nth(i).locator(".sq-opt").nth(1).click()
-            mpage2.click("[data-sq-action='submit']")
-            mpage2.wait_for_selector(".sq-result")
+            complete_round(mpage2, 1)
             mpage2.wait_for_timeout(700)
             mctx2.close()
 
@@ -121,7 +112,7 @@ def main():
             mctx.close()
 
             # ---- 2. Standalone Admin Dashboard (1440x900) ----
-            actx = browser.new_context(viewport={"width": 1440, "height": 900})
+            actx = isolated(browser.new_context(viewport={"width": 1440, "height": 900}))
             apage = actx.new_page()
             apage.on("pageerror", lambda e: errors.append(f"admin pageerror: {e}"))
             apage.on("console", lambda m: errors.append(f"admin console {m.type}: {m.text}") if m.type == "error" else None)
@@ -130,6 +121,7 @@ def main():
             assert apage.locator("#adm-pass-input").is_visible(), "Admin passcode gate did not render"
             apage.fill("#adm-pass-input", "1934")
             apage.click("#adm-gate-form button[type='submit']")
+            apage.click("[data-adm-filter=all]")
             apage.wait_for_selector(".adm-table tbody tr")
             apage.wait_for_timeout(600)
             admin_check = apage.evaluate("""() => ({
@@ -169,18 +161,16 @@ def main():
             actx.close()
 
             # ---- 3. Main Exhibition -> Act 3 Embedded Admin Leaderboard (1920x1080) ----
-            dctx = browser.new_context(viewport={"width": 1920, "height": 1080})
+            dctx = isolated(browser.new_context(viewport={"width": 1920, "height": 1080}))
             dpage = dctx.new_page()
             dpage.on("pageerror", lambda e: errors.append(f"desktop pageerror: {e}"))
             dpage.on("console", lambda m: errors.append(f"desktop console {m.type}: {m.text}") if m.type == "error" else None)
 
             dpage.goto(f"{BASE}/", wait_until="networkidle")
             dpage.wait_for_timeout(400)
-            ex_qr_url = dpage.locator(".ex-qr-url").inner_text()
-            print("Exhibition Hall QR URL:", ex_qr_url)
-            assert ex_qr_url.endswith("/quiz.html"), f"Exhibition QR URL should end with /quiz.html: {ex_qr_url}"
-
-            dpage.click(".ex-nav-actions [data-action='quiz']")
+            dpage.keyboard.press("End")
+            dpage.click("[data-action=quiz]")
+            dpage.click("[data-qz-filter=all]")
             dpage.wait_for_selector(".qz-lb-table tbody tr")
             dpage.wait_for_timeout(500)
             emb_check = dpage.evaluate("""() => ({
@@ -206,13 +196,9 @@ def main():
         assert len(errors) == 0, f"Console/Page errors occurred: {errors}"
         print("ALL V4 QA CHECKS PASSED!")
     finally:
-        srv.terminate()
-        try:
-            srv.wait(timeout=4)
-        except Exception:
-            srv.kill()
-        if DB_FILE.exists():
-            DB_FILE.unlink()
+        srv.shutdown()
+        srv.server_close()
+        temporary.cleanup()
 
 
 if __name__ == "__main__":

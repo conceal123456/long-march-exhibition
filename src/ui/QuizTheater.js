@@ -15,7 +15,7 @@ import {
   getBackendModeLabel,
 } from '../data/leaderboardClient.js';
 
-const LETTERS = ['A', 'B', 'C', 'D'];
+import {questionSheet,bindSheet,escapeHtml} from './QuestionSheet.js';
 const QUESTION_MAP = new Map(QUIZ_BANK.map((q) => [q.id, q]));
 
 const DEMO_SAMPLES = [
@@ -26,19 +26,6 @@ const DEMO_SAMPLES = [
   { name: '陆知行', group: '第一党小组', score: 100, correct: 5, durationSec: 41 },
 ];
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-/**
- * 党史随堂测验大屏控制台（幕三 · 淡雅宣纸瓷白荣誉榜）
- * - 与独立 admin.html 保持完全一致的宣纸浅白视觉体系与「默认仅展示满分荣誉榜」体验
- * - 支持一键切换「全部答卷（内部复核）」与「本机演示随机 5 题」
- */
 export class QuizTheater {
   constructor(rootEl, { onBackToExhibition, onLaunchCinema }) {
     this.root = rootEl;
@@ -49,6 +36,7 @@ export class QuizTheater {
     this.searchKeyword = '';
     this.demoCursor = 0;
     this.questions = [];
+    this.current=0;
     this.answers = new Map();
     this.submitted = false;
     this.qrDataUrl = '';
@@ -73,8 +61,8 @@ export class QuizTheater {
   _initQr() {
     const shareUrl = getQuizShareUrl();
     QRCode.toDataURL(shareUrl, {
-      width: 280,
-      margin: 2,
+      width: 960,
+      margin: 4,
       color: { dark: '#1C1917', light: '#FFFFFF' },
       errorCorrectionLevel: 'M',
     })
@@ -93,6 +81,7 @@ export class QuizTheater {
   startNewRound() {
     this.questions = drawRandomQuestions(5);
     this.answers.clear();
+    this.current=0;
     this.submitted = false;
     this._render();
   }
@@ -153,43 +142,6 @@ export class QuizTheater {
       .filter((r) => r.score === 100)
       .map((r, idx) => ({ ...r, perfectRank: idx + 1 }));
 
-    const perfectRate =
-      b.participantCount > 0 ? Math.round((b.fullScoreCount / b.participantCount) * 100) : 0;
-
-    const top3 = [0, 1, 2].map((i) => perfectList[i] || null);
-    const badges = ['榜首 · 第 1 名', '榜眼 · 第 2 名', '探花 · 第 3 名'];
-    const nums = ['01', '02', '03'];
-
-    const podiumHtml = top3
-      .map((item, idx) => {
-        if (!item) {
-          return `
-            <div class="qz-pod is-empty r${idx + 1}">
-              <span class="qz-pod-watermark" aria-hidden="true">${nums[idx]}</span>
-              <span class="qz-pod-badge">${badges[idx]}</span>
-              <div class="qz-pod-name muted">虚席以待</div>
-              <div class="qz-pod-meta">答对全部 5 题即可荣登席位</div>
-              <div class="qz-pod-foot">
-                <span class="qz-pod-score muted">--</span>
-              </div>
-            </div>
-          `;
-        }
-        return `
-          <div class="qz-pod r${idx + 1}">
-            <span class="qz-pod-watermark" aria-hidden="true">${nums[idx]}</span>
-            <span class="qz-pod-badge">${badges[idx]}</span>
-            <div class="qz-pod-name">${escapeHtml(item.name)}</div>
-            <div class="qz-pod-meta">${escapeHtml(item.group || '入党积极分子')}</div>
-            <div class="qz-pod-foot">
-              <span class="qz-pod-score">100<small>分</small></span>
-              <span class="qz-pod-time">用时 ${formatDuration(item.durationSec)}</span>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
-
     const isPerf = this.viewMode === 'perfect';
     const sourceList = isPerf ? perfectList : b.rankings;
     const kw = this.searchKeyword.trim().toLowerCase();
@@ -204,16 +156,16 @@ export class QuizTheater {
     let tableHtml = '';
     if (filtered.length === 0) {
       let emptyTitle = '等待首位满分同学登榜';
-      let emptySub = '请邀请与会同学扫描右侧二维码作答，提交满分后 3 秒内自动上榜。';
+      let emptySub = '扫码完成 5 道题，满分同学按用时从短到长排列。';
       if (kw) {
         emptyTitle = '未找到匹配的记录';
         emptySub = '请检查输入的姓名或党小组关键字。';
       } else if (isPerf && b.participantCount > 0) {
         emptyTitle = `已有 ${b.participantCount} 位同学交卷，首位满分即将诞生`;
-        emptySub = '当前默认仅展示满分荣誉名单；如需内部核对，可点上方「全部答卷」。';
+        emptySub = '选择「全部答卷」可查看已提交的成绩。';
       } else if (!isPerf) {
         emptyTitle = '本场尚无提交记录';
-        emptySub = '扫描右侧二维码参与测验后，数据将每 3 秒自动同步。';
+        emptySub = '扫码参与测验后，每 3 秒自动同步。';
       }
       tableHtml = `
         <div class="qz-lb-empty">
@@ -296,52 +248,12 @@ export class QuizTheater {
         : '';
 
     return `
-      <div class="qz-lb-status-bar">
-        <span class="qz-live-pill ${b.online ? '' : 'offline'}">
-          <i></i>
-          ${
-            b.online
-              ? `${getBackendModeLabel()} · ${formatClockTime(b.fetchedAt)}`
-              : `本机缓存模式 · ${formatClockTime(b.fetchedAt)}`
-          }
-        </span>
-        <div class="qz-lb-ctrl">
-          <button type="button" class="qz-mini-btn" data-qz-action="lb-refresh">刷新</button>
-          <button type="button" class="qz-mini-btn" data-qz-action="lb-export">导出 CSV</button>
-          <button type="button" class="qz-mini-btn" data-qz-action="lb-demo">模拟演练</button>
-          <button type="button" class="qz-mini-btn danger" data-qz-action="lb-reset">清空本场</button>
-        </div>
+      <div class="class-stat">
+        <div><strong>${b.participantCount}</strong>人<span>参与答题</span></div>
+        <div><strong>${b.fullScoreCount}</strong>人<span>满分登榜</span></div>
+        <div><strong>${b.participantCount?b.avgScore:'—'}</strong>分<span>全场平均</span></div>
+        <div><strong>${b.fastestFullSec?formatDuration(b.fastestFullSec):'—'}</strong><span>最快满分</span></div>
       </div>
-
-      <div class="qz-kpi-grid">
-        <div class="qz-kpi is-featured">
-          <span class="qz-kpi-label">满分登榜人数</span>
-          <strong class="qz-kpi-val accent">${b.fullScoreCount}<small>人</small></strong>
-          <span class="qz-kpi-sub">${b.participantCount > 0 ? `满分率 ${perfectRate}%` : '满分 100 分即上榜'}</span>
-        </div>
-        <div class="qz-kpi">
-          <span class="qz-kpi-label">最快满分用时</span>
-          <strong class="qz-kpi-val">${b.fastestFullSec ? formatDuration(b.fastestFullSec) : '--'}</strong>
-          <span class="qz-kpi-sub">满分按用时由短到长排位</span>
-        </div>
-        <div class="qz-kpi">
-          <span class="qz-kpi-label">累计参与人数</span>
-          <strong class="qz-kpi-val">${b.participantCount}<small>人</small></strong>
-          <span class="qz-kpi-sub">累计提交 ${b.totalSubmissions} 份答卷</span>
-        </div>
-        <div class="qz-kpi">
-          <span class="qz-kpi-label">全场平均得分</span>
-          <strong class="qz-kpi-val">${b.participantCount > 0 ? b.avgScore : '--'}</strong>
-          <span class="qz-kpi-sub">满分 100 分 · 每题 20 分</span>
-        </div>
-      </div>
-
-      <div class="qz-section-eyebrow">
-        <span>满分极速前三甲</span>
-        <small>仅展示 100 分全对同学 · 按完成用时由短到长排位</small>
-      </div>
-      <div class="qz-podium">${podiumHtml}</div>
-
       <div class="qz-lb-panel">
         <div class="qz-lb-head">
           <div class="qz-lb-title-group">
@@ -362,6 +274,13 @@ export class QuizTheater {
         ${tableHtml}
       </div>
 
+      <div class="board-tools">
+        <span>${b.online?getBackendModeLabel():'本机缓存'}　·　${formatClockTime(b.fetchedAt)}</span>
+        <button data-qz-action="lb-refresh">刷新</button>
+        <button data-qz-action="lb-export">导出成绩</button>
+        <button data-qz-action="lb-demo">模拟交卷</button>
+        <button data-qz-action="lb-reset">清空本场</button>
+      </div>
       ${weakHtml}
     `;
   }
@@ -383,106 +302,12 @@ export class QuizTheater {
   }
 
   _renderPracticeHtml() {
-    const answeredCount = this.answers.size;
-    let correctCount = 0;
-    if (this.submitted) {
-      this.questions.forEach((q) => {
-        if (this.answers.get(q.id) === q.answer) correctCount += 1;
-      });
-    }
-    const score = correctCount * 20;
-    const verdict =
-      score === 100
-        ? '全对满分 · 长征史实功底扎实'
-        : score >= 80
-        ? '成绩优异 · 深刻铭记长征历史'
-        : score >= 60
-        ? '顺利通过 · 可结合展厅重温细节'
-        : '继续加油 · 建议重温实物展厅与纪录片';
-
-    const resultBanner = this.submitted
-      ? `
-        <div class="qz-result-banner">
-          <div class="qz-score-ring">
-            <strong>${score}</strong>
-            <span>分（${correctCount} / 5）</span>
-          </div>
-          <div class="qz-result-copy">
-            <div class="qz-result-title">${verdict}</div>
-            <p>每一道史实背后，都是平均年龄不到二十岁的红军战士用生命走出的道路。点击右侧按钮可再随机抽取 5 道新题。</p>
-          </div>
-          <button type="button" class="qz-primary-btn" data-qz-action="redraw">重新随机抽 5 题</button>
-        </div>
-      `
-      : '';
-
-    const questionsHtml = this.questions
-      .map((q, qIdx) => {
-        const chosen = this.answers.get(q.id);
-        const optionsHtml = q.options
-          .map((opt, optIdx) => {
-            let stateCls = '';
-            if (this.submitted) {
-              if (optIdx === q.answer) stateCls = 'correct';
-              else if (chosen === optIdx && chosen !== q.answer) stateCls = 'wrong';
-            } else if (chosen === optIdx) {
-              stateCls = 'selected';
-            }
-            return `
-              <button
-                type="button"
-                class="qz-opt ${stateCls}"
-                data-qid="${q.id}"
-                data-opt="${optIdx}"
-                ${this.submitted ? 'disabled' : ''}
-              >
-                <span class="qz-opt-letter">${LETTERS[optIdx]}</span>
-                <span class="qz-opt-text">${escapeHtml(opt)}</span>
-              </button>
-            `;
-          })
-          .join('');
-
-        const explainHtml = this.submitted
-          ? `
-            <div class="qz-explain ${chosen === q.answer ? 'ok' : 'miss'}">
-              <b>${chosen === q.answer ? '✓ 回答正确' : `✕ 正确答案：${LETTERS[q.answer]}`}</b>
-              <span>${escapeHtml(q.explain)}</span>
-            </div>
-          `
-          : '';
-
-        return `
-          <article class="qz-card">
-            <div class="qz-card-head">
-              <span class="qz-idx">第 ${qIdx + 1} / 5 题</span>
-              <span class="qz-topic">${escapeHtml(q.topic)}</span>
-            </div>
-            <h3 class="qz-question">${escapeHtml(q.question)}</h3>
-            <div class="qz-options">${optionsHtml}</div>
-            ${explainHtml}
-          </article>
-        `;
-      })
-      .join('');
-
-    return `
-      <div class="qz-progress-row">
-        <span>当前演示作答进度：<b>${answeredCount} / 5</b></span>
-        <button type="button" class="qz-redraw-link" data-qz-action="redraw">换一组随机 5 题</button>
+    const correct=this.questions.filter(q=>this.answers.get(q.id)===q.answer).length;
+    return `<div class="demobar">
+        ${this.submitted?`<span>本轮得分　<strong>${correct*20}</strong> 分　·　答对 ${correct} 题</span>`:'<span>本机练习　·　不计入课堂排名</span>'}
+        <button data-qz-action="redraw">换一组　↻</button>
       </div>
-      ${resultBanner}
-      <div class="qz-list">${questionsHtml}</div>
-      <div class="qz-footer-actions">
-        ${
-          this.submitted
-            ? `<button type="button" class="qz-primary-btn lg" data-qz-action="redraw">再来一轮（随机抽 5 题）</button>`
-            : `<button type="button" class="qz-primary-btn lg" data-qz-action="submit" ${
-                answeredCount < 5 ? 'data-incomplete="1"' : ''
-              }>提交演示答卷并查看解析（已答 ${answeredCount}/5）</button>`
-        }
-      </div>
-    `;
+      ${questionSheet(this,this.submitted)}`;
   }
 
   _render() {
@@ -493,37 +318,36 @@ export class QuizTheater {
       <header class="qz-topbar">
         <div class="qz-topbar-inner">
           <div class="qz-brand">
-            <span class="qz-seal" aria-hidden="true"></span>
             <div class="qz-brand-text">
-              <span class="qz-brand-title">铁血长征 · 随堂测验荣誉榜</span>
-              <span class="qz-brand-sub">题库共 ${QUIZ_BANK.length} 题 · 随机抽取 5 题</span>
+              <span class="qz-brand-title">红军长征数字展馆</span>
+              <span class="qz-brand-sub">课堂互动　 /　 长征知识测验</span>
             </div>
           </div>
           <div class="qz-top-actions">
-            <a class="qz-nav-btn" href="${adminUrl}" target="_blank" rel="noopener">独立管理员页</a>
-            <button type="button" class="qz-nav-btn" data-qz-action="exhibition">← 实物展厅</button>
-            <button type="button" class="qz-nav-btn accent" data-qz-action="cinema">▶ 3D 纪录片</button>
+            <a class="qz-nav-btn" href="${adminUrl}" target="_blank" rel="noopener">管理端</a>
+            <button type="button" class="qz-nav-btn" data-qz-action="exhibition">← 返回展馆</button>
+            <button type="button" class="qz-nav-btn accent" data-qz-action="cinema">▶ 纪录片</button>
           </div>
         </div>
       </header>
 
-      <div class="qz-layout">
+      <div class="qz-layout ${this.activeTab}">
         <section class="qz-main">
           <div class="qz-hero">
             <div class="qz-hero-copy">
-              <h1>长征史实与精神随堂测验</h1>
+              <h1>${this.activeTab==='practice'?'随堂测验':'长征知多少'}</h1>
             </div>
             <div class="qz-mode-tabs" role="tablist">
               <button
                 type="button"
                 class="qz-mode-tab ${this.activeTab === 'leaderboard' ? 'active' : ''}"
                 data-qz-tab="leaderboard"
-              >满分荣誉榜</button>
+              >课堂榜单</button>
               <button
                 type="button"
                 class="qz-mode-tab ${this.activeTab === 'practice' ? 'active' : ''}"
                 data-qz-tab="practice"
-              >本机演示随机 5 题</button>
+              >现场答题</button>
             </div>
           </div>
 
@@ -536,12 +360,11 @@ export class QuizTheater {
 
         <aside class="qz-side">
           <div class="qz-qr-panel">
-            <span class="qz-qr-eyebrow">手机扫码 · 随堂答题</span>
-            <h3>参与长征党史测验</h3>
-            <p class="qz-qr-tip">随机抽取 5 题 · 满分 100 分自动荣登荣誉榜</p>
-            <div class="qz-qr-frame">
-              <img id="quiz-qr-img" src="${this.qrDataUrl}" alt="扫码答题二维码" />
-            </div>
+            <h3>扫码参与答题</h3>
+            <p class="qz-qr-tip">随机 5 题　/　每题 20 分</p>
+            <button type="button" class="qz-qr-frame" data-project-qr>
+              <img id="quiz-qr-img" src="${this.qrDataUrl}" alt="扫码答题二维码" /><span>点击放大</span>
+            </button>
             <div class="qz-qr-link-box" id="quiz-qr-url-box">${escapeHtml(shareUrl)}</div>
             <button type="button" class="qz-primary-btn full" data-qz-action="copy">复制答题链接</button>
 
@@ -591,6 +414,16 @@ export class QuizTheater {
   _bindEvents() {
     if (this._bound) return;
     this._bound = true;
+    bindSheet(this, {
+      submit:()=>{
+        if(this.answers.size!==5)return;
+        this.submitted=true;
+        this.current=0;
+        this._render();
+        window.scrollTo(0,0);
+      },
+      redraw:()=>this.startNewRound()
+    });
 
     this.root.addEventListener('input', (e) => {
       if (e.target.id === 'qz-search-input') {
@@ -621,33 +454,13 @@ export class QuizTheater {
         return;
       }
 
-      const optBtn = e.target.closest('.qz-opt[data-qid]');
-      if (optBtn && !this.submitted) {
-        const qid = optBtn.dataset.qid;
-        const optIdx = Number(optBtn.dataset.opt);
-        this.answers.set(qid, optIdx);
-        this._render();
-        return;
-      }
-
       const actBtn = e.target.closest('[data-qz-action]');
       if (!actBtn) return;
       const act = actBtn.dataset.qzAction;
 
-      if (act === 'submit') {
-        if (this.answers.size < 5) {
-          const firstUnanswered = this.questions.findIndex((q) => !this.answers.has(q.id));
-          const card = this.root.querySelectorAll('.qz-card')[firstUnanswered];
-          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          card?.classList.add('shake');
-          setTimeout(() => card?.classList.remove('shake'), 500);
-          return;
-        }
-        this.submitted = true;
-        this._render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (act === 'redraw') {
+      if (act === 'redraw') {
         this.startNewRound();
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (act === 'exhibition') {
         this.onBackToExhibition?.();

@@ -72,6 +72,7 @@ export class RealDemSandtable {
     this._buildMetallicRivers();
     this._buildExtrudedMarchingRibbons();
     this._buildMinimalistMarkers();
+    this._makeStandard();
   }
 
   /** 1. 100% 纯哑光高清真实 DEM 浮雕山体（2560x1920 Albedo + 2048x1536 法线贴图 + 像素级岩雕微粒与抗锯齿等高线 Shader） */
@@ -148,7 +149,11 @@ export class RealDemSandtable {
            float g1 = demNoise(vDemLocalPos.xz * 2.4);
            float g2 = demNoise(vDemLocalPos.xz * 7.8);
            float grain = (g1 * 0.6 + g2 * 0.4 - 0.5) * 0.14;
-           diffuseColor.rgb *= (1.0 + grain);
+           float relief = dot(diffuseColor.rgb, vec3(.26,.62,.12));
+           vec3 mineral = mix(vec3(.052,.083,.116),vec3(.49,.35,.205),smoothstep(.0,.36,relief));
+           float frost = smoothstep(10.,18.,vDemLocalPos.y + grain*12.);
+           mineral = mix(mineral,vec3(.76,.78,.81),frost);
+           diffuseColor.rgb = mineral*(.35+relief*2.1)*(1.+grain);
 
            // fwidth 数学抗锯齿 1px 精致等高线（在任意拉近距离下永远清晰锐利）
            float hStep = 1.85;
@@ -157,7 +162,7 @@ export class RealDemSandtable {
            float line = 1.0 - smoothstep(0.0, fw * 1.35, abs(fract(coord - 0.5) - 0.5));
            float elevMask = smoothstep(1.4, 3.2, vDemLocalPos.y);
            vec3 brassLine = vec3(0.82, 0.70, 0.46);
-           diffuseColor.rgb = mix(diffuseColor.rgb, brassLine, line * elevMask * 0.16);`
+           diffuseColor.rgb = mix(diffuseColor.rgb, brassLine, line * elevMask * 0.075);`
         );
     };
 
@@ -472,14 +477,14 @@ export class RealDemSandtable {
       [105.62, 27.98], [106.16, 28.20], // 二渡 · 太平渡（中弧）
       [106.84, 28.05], [107.02, 27.62], // 重占遵义
       [106.40, 27.54], [105.66, 27.70], // 三渡 · 茅台（南弧）
-      [105.90, 28.08], [106.34, 27.86], // 四渡 · 二郎滩东返
+      [105.90, 28.08], [106.25, 28.05], // 四渡 · 二郎滩东返
     ];
 
     const lacquerMat = new THREE.MeshStandardMaterial({
-      color: 0xb8272c,
+      color: 0xe42e16,
       roughness: 0.28,
       metalness: 0.20,
-      emissive: 0x580e12,
+      emissive: 0xc20b04,
       emissiveIntensity: 0.45,
       envMapIntensity: 0.85,
     });
@@ -550,7 +555,7 @@ export class RealDemSandtable {
         `,
       });
       this.routesGroup.add(new THREE.Mesh(pulseGeo, pulseMat));
-      this.routeRibbons.push({ bodyGeo, totalIndices, progressUniform, segs });
+      this.routeRibbons.push({ curve, bodyGeo, totalIndices, progressUniform, segs });
     }
   }
 
@@ -903,7 +908,45 @@ export class RealDemSandtable {
     return new THREE.Vector3(x, sampleDemY(x, z) * this.group.scale.y + yExtra, z);
   }
 
+  _makeStandard() {
+    this.standard = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,6,12),
+      new THREE.MeshStandardMaterial({color:0xffd38c,metalness:.35,roughness:.4}));
+    pole.position.y=3;
+    this.cloth = new THREE.Mesh(new THREE.PlaneGeometry(3.65,2.16,30,12),
+      new THREE.MeshStandardMaterial({side:THREE.DoubleSide,color:0xf5220a,emissive:0x780900,roughness:.82}));
+    this.cloth.position.set(1.825,4.85,0);
+    const light=new THREE.PointLight(0xffb964,12,8);
+    light.position.y=2.1;
+    this.standard.add(pole,this.cloth,light);
+    this.markersGroup.add(this.standard);
+    this.standard.visible=false;
+  }
+
+  mark(progress) {
+    const u=THREE.MathUtils.clamp(progress,0,1)*this.routeRibbons.length;
+    const i=Math.min(Math.floor(u),this.routeRibbons.length-1);
+    const p=this.routeRibbons[i].curve.getPoint(u-i);
+    p.y=sampleDemY(p.x,p.z);
+    this.standard.position.copy(p);
+    this.standard.scale.y=1/this.group.scale.y;
+    this.standard.visible=true;
+    p.y*=this.group.scale.y;
+    return p;
+  }
+
   update(elapsed) {
+    if(this.standard.visible) {
+      const {position,uv}=this.cloth.geometry.attributes;
+      for(let i=0;i<position.count;i++){
+        const u=uv.getX(i),v=uv.getY(i);
+        const phase=8*u-3.8*elapsed+v*.65;
+        position.setZ(i,u*(.45*Math.sin(phase)+.13*Math.sin(phase*2.1)));
+        position.setY(i,(v-.5)*2.16 + u*(.16*Math.cos(phase)-.2));
+      }
+      position.needsUpdate=true;
+      this.cloth.geometry.computeVertexNormals();
+    }
     this.timeUniform.value = elapsed;
   }
 }
