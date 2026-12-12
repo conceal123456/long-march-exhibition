@@ -6,7 +6,7 @@ const STATION_TO_VR_IDX = { 5: 0, 6: 1, 7: 2, 8: 3 }; // 泸定桥->0, 夹金山
 
 /**
  * 3D 真实高程战史交互推演工作台（对标 3D 参数化仿真工作台）
- * - 左侧控制栏：744 昼夜行军时间轴滑块、自动推演开关、5 大战术图层开关、地形立体倍率滑块、9 站快速飞镜目录
+ * - 左侧控制栏：行军路线滑块、自动推演开关、5 大战术图层开关、地形立体倍率滑块、9 站快速飞镜目录
  * - 右侧考据态势卡：实时兵力/海拔/里程/敌我装备对比、战地日记，以及 4 大地标一键进入 360° VR 实景
  */
 export class SandboxWorkbench {
@@ -19,7 +19,7 @@ export class SandboxWorkbench {
     this.onOpenQuiz = onOpenQuiz;
 
     this.active = false;
-    this.progress = 1.0; // 0..1 (对应 Day 0..744)
+    this.progress = 1.0; // 0..1
     this.stationIdx = 8;
     this.autoPlaying = false;
     this.playRaf = 0;
@@ -104,23 +104,25 @@ export class SandboxWorkbench {
         </aside>
       <aside class="sb-right-panel">
         <button data-sb-act="notes" class="panel-close" aria-label="关闭">×</button>
-        <div class="sb-rp-label">战役考据 / BATTLE NOTE</div>
+        <div class="sb-rp-label">沿途纪事</div>
         <div class="sb-rp-kicker" id="sb-rp-date"></div>
         <h3 class="sb-rp-title" id="sb-rp-title"></h3>
+        <p class="sb-rp-summary" id="sb-rp-summary"></p>
+        <details class="sb-extra">
+        <summary>展开沿途数据</summary>
         <div class="sb-rp-metrics">
           <div><span>当前海拔</span><strong id="sb-rp-alt">--</strong></div>
           <div><span>红军兵力</span><strong id="sb-rp-red" class="red">--</strong></div>
           <div><span>围堵敌军</span><strong id="sb-rp-blue" class="blue">--</strong></div>
         </div>
         <div class="sb-rp-ratio" id="sb-rp-ratio"></div>
-        <p class="sb-rp-summary" id="sb-rp-summary"></p>
         <div class="sb-rp-compare">
           <div class="sb-cmp red" id="sb-rp-equip-red"></div>
           <div class="sb-cmp blue" id="sb-rp-equip-blue"></div>
         </div>
-        <div class="sb-rp-diary" id="sb-rp-diary"></div>
+        </details>
         <button type="button" class="sb-vr-jump hidden" id="sb-btn-vr-jump" data-sb-act="jump-station-vr">
-          进入本站 360° 实景
+          进入本站 360° 全景
         </button>
       </aside>
 
@@ -135,8 +137,8 @@ export class SandboxWorkbench {
     const vs = st.vs || {};
     const caption=this.root.querySelector('.terrain-caption');
     caption.innerHTML = this.overview
-      ? '<small>1934.10　 ───　 1936.10</small><h2>万里征程</h2><p>二万五千里　·　长征路线示意</p>'
-      : `<small>第 0${idx+1} 站　 ───　 ${st.date}</small><h2>${st.name}</h2><p>${st.location}　·　海拔 ${st.elevation} 米</p>`;
+      ? '<small>1934.10　·　1936.10</small><h2>万里征程</h2><p>九处地点　·　长征路线示意</p>'
+      : `<small>第 0${idx+1} 站　·　${st.date}</small><h2>${st.name}</h2><p>${st.location}　·　海拔 ${st.elevation} 米</p>`;
     caption.animate([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'none'}],{duration:600});
     if(!this.overview) this.root.querySelectorAll('.sb-st-btn')[idx]?.scrollIntoView({block:'nearest',inline:'nearest'});
     this.root.querySelectorAll('.sb-st-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
@@ -149,24 +151,23 @@ export class SandboxWorkbench {
     this.root.querySelector('#sb-rp-summary').textContent = st.summary || '';
     this.root.querySelector('#sb-rp-equip-red').textContent = `红军装备：${vs.redEquip || ''}`;
     this.root.querySelector('#sb-rp-equip-blue').textContent = `敌军配置：${vs.blueEquip || ''}`;
-    this.root.querySelector('#sb-rp-diary').textContent = st.diary || '';
+    const extra = this.root.querySelector('.sb-extra');
+    extra.open = false;
+    extra.hidden = idx >= 5;
 
     const vrBtn = this.root.querySelector('#sb-btn-vr-jump');
     if (vrBtn) {
       const hasVr = STATION_TO_VR_IDX[idx] !== undefined;
       vrBtn.classList.toggle('hidden', !hasVr);
-      if (hasVr) vrBtn.textContent = `进入「${st.name}」360° 实景`;
+      if (hasVr) vrBtn.textContent = `进入「${st.name}」360° 全景`;
     }
   }
 
   _applyTimeline(t01, focusCamera = false) {
     this.progress = Math.max(0, Math.min(1, t01));
     const pos=this.progress*(STATIONS.length-1);
-    const a=STATIONS[Math.floor(pos)], b=STATIONS[Math.ceil(pos)];
-    const lerp=key=>Math.round(a[key]+(b[key]-a[key])*(pos%1));
-    const day=lerp('days'), li=lerp('distanceLi');
-    const dayEl = this.root.querySelector('#sb-day-val');
-    if (dayEl) dayEl.textContent = `${a===b?"":"约 "}第 ${day} 昼夜 · ${li.toLocaleString()} 里`;
+    const stop = STATIONS[Math.round(pos)];
+    this.root.querySelector('#sb-day-val').textContent = stop.date + '　' + stop.name;
 
     const stg = this.getStage?.();
     if (!stg) return;
@@ -333,7 +334,7 @@ export class SandboxWorkbench {
     this.stationIdx=8;
     this.root.classList.remove('controls','notes');
     this.root.querySelector('#sb-timeline-slider').value=1000;
-    this.root.querySelector('#sb-day-val').textContent='第 744 昼夜 · 25,000 里';
+    this.root.querySelector('#sb-day-val').textContent='1934.10 — 1936.10';
     this.root.classList.add('active');
     this.root.setAttribute('aria-hidden', 'false');
     const stg = this.getStage?.();

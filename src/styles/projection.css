@@ -33,7 +33,6 @@
   65% {opacity:1;filter:blur(.2px);clip-path:polygon(0 0,100% 0,100% 110%,0 87%)}
   100% {opacity:1;filter:none;clip-path:polygon(-25% -25%,125% -25%,125% 125%,-25% 125%);transform:none}
 }
-#ex-poem .verses b {font-size:.62em;left:-2em;color:#fef3d8;background:var(--red);box-shadow:inset 0 0 0 1px #fef3d8;rotate:-5deg}
 #ex-poem button {position:absolute;bottom:17%;left:9%;background:#fff5e0cc;font-weight:bold}
 #ex-poem button:hover {background:var(--red)}
 .exhibition-hall:is([data-page="1"],[data-page="3"],[data-page="4"],[data-page="5"]) .folio {color:#fff2d7;border-color:transparent;text-shadow:0 1px 4px black}
@@ -154,21 +153,15 @@
 .pano-rail .vr-pill-meta em {font:normal clamp(11px,.88vw,18px) Arial;color:var(--honey);margin-bottom:.22em}
 .pano-zoom {display:flex;align-items:center;gap:.7vw}
 .pano-zoom button:not(:nth-child(2)) {border-radius:50%;width:2em;height:2em;border:1px solid #eadabb61;font-size:1.13em}
-.pano-rail .tour,#sandbox-workbench #sb-btn-play {padding:.78em 1.18em;color:#fff4de;background:#9d261b;border:1px solid #db956d}
-.pano-rail .tour:hover,#sandbox-workbench #sb-btn-play:hover {background:#c53e20}
-.bearing {position:absolute;right:var(--edge);top:15%;text-shadow:0 1px 3px black;pointer-events:none;z-index:16;display:grid;justify-items:center;gap:.7em;font:15px Arial,var(--font-editorial)}
-.dial {width:clamp(68px,6.4vw,126px);aspect-ratio:1;border-radius:50%;outline:1px solid #f1ddaf91;outline-offset:5px;background:repeating-conic-gradient(#ffedbe 0deg 1deg,transparent 1deg 10deg);display:grid;place-items:center;box-shadow:0 2px 27px #0003}
-.dial::before {content:"";background:#15151bc9;border-radius:50%;width:85%;height:85%}
-.dial::after {content:"";position:absolute;width:19%;height:60%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(#f33c20 50%,#ffe2ae 50%)}
-.dial span {position:absolute;top:-1.6em}
+.pano-rail .tour,#sandbox-workbench #sb-btn-play {padding:.78em 1.18em;color:#fff4de;background:none;border:0}
 .tour-meter {position:absolute;inset:auto 0 0;pointer-events:none;background:#ffca82;height:4px;z-index:32;transform:scaleX(var(--tour,0));transform-origin:left}
-#vr-stage:not(.touring) .tour-meter,#vr-stage.touring .bearing,#vr-stage.touring #vr-hotspot-layer,#vr-hotspot-layer.hidden {visibility:hidden}
+#vr-stage:not(.touring) .tour-meter,#vr-stage.touring #vr-hotspot-layer,#vr-hotspot-layer.hidden {visibility:hidden}
 #vr-stage .vr-hotspot {translate:-17px -17px}
 #vr-stage .vr-hs-core {background:#1a1b1aaa;color:#fff6de;border:1px solid #fff1d4;box-shadow:0 0 0 5px #fff3ca2b,0 0 20px #0006;font:15px Arial}
 #vr-stage .vr-hs-ring {border-color:#ffebae}
 #vr-stage .vr-hs-label {opacity:0;transform:translateX(-10px);transition:.3s;pointer-events:none}
 #vr-stage .vr-hotspot:is(:hover,:focus-visible,.active) .vr-hs-label {opacity:1;transform:none}
-#vr-stage .vr-hotspot:is(:hover,:focus-visible,.active) .vr-hs-core {background:#ad2517}
+#vr-stage .vr-hotspot:is(:hover,:focus-visible,.active) .vr-hs-core {background:#fff6db}
 #vr-stage :is(.vr-story-card,.vr-detail-card),#sandbox-workbench :is(.sb-left-panel,.sb-right-panel) {
   display:block;position:absolute;top:12%;right:var(--edge);bottom:auto;left:auto;max-height:65%;width:clamp(350px,31vw,630px);overflow:auto;
   z-index:47;background:#11161bf2;backdrop-filter:blur(20px);padding:2.1vw;box-shadow:0 18px 63px #06030061;
@@ -193,7 +186,7 @@
 #sandbox-workbench.flying ~ * {pointer-events:none}
 .view-sandbox:has(.flying) #callout-layer {opacity:0}
 @media(max-width:1050px) {
-  .scene-bar b,.pano-rail .vr-pill-thumb,.bearing span:not(.dial span) {display:none}
+  .scene-bar b,.pano-rail .vr-pill-thumb {display:none}
   .scene-bar nav {gap:1.5vw}
   .scene-bar,.route-rail,.pano-rail {font-size:14px}
 }
@@ -206,7 +199,7 @@
   .pano-scenes {width:100%;order:-1;overflow:auto;scrollbar-width:none;justify-content:space-between}
   .pano-rail .vr-scene-pill {min-width:0;width:auto}
   .pano-rail .vr-pill-meta strong {font-size:12px;white-space:nowrap;letter-spacing:0}
-  .pano-rail .vr-pill-meta em,.bearing {display:none}
+  .pano-rail .vr-pill-meta em {display:none}
   .pano-rail .tour,#sandbox-workbench #sb-btn-play {padding:.6em;font-size:12px}
   .pano-zoom {gap:12px}
   .route-rail strong {font-size:11px;width:90px}
@@ -251,7 +244,7 @@
 .view-cinema .lb-chapters {flex-shrink:1;min-width:0;overflow:auto;scrollbar-width:none}
 .view-cinema .control-capsule {flex-shrink:0}
 .view-cinema .control-capsule button {white-space:nowrap}
-#btn-charts[aria-pressed="true"] {background:#9d261b;color:white}
+#btn-charts[aria-pressed="true"] {background:none;color:#ffdf9b}
 .view-cinema .quiet {cursor:none}
 .view-cinema .quiet :is(.letterbox-top,.letterbox-bottom,.film-scrubber) {opacity:0;pointer-events:none}
 .view-cinema .quiet .letterbox-top {transform:translateY(-100%)}

@@ -24,118 +24,69 @@ AUDIO_DIR = ROOT / "src" / "assets" / "audio"
 SUBTITLE_OUT = ROOT / "src" / "data" / "exactSubtitles.json"
 TIMINGS_OUT = ROOT / "scripts" / "media_timings.json"
 
-VOICE = "zh-CN-YunjianNeural"
-RATE = "-5%"
+import imageio_ffmpeg
+import subprocess
+import tempfile
+
 PUNCT_RE = re.compile(r"[\s，。、；：！？,.!?;:'\"“”‘’（）()《》〈〉—…·]")
 
-CHAPTERS = [
-    {
-        "id": "ch01",
-        "title": "于都夜渡",
-        "text": (
-            "一九三四年十月，中央红军从江西于都出发。"
-            "八万六千余名将士，身着单衣，脚踏草鞋，在夜色中悄然渡河。"
-            "面对国民党五十余万重兵的层层封锁，一场纵横十一省区、行程二万五千里的远征，就此拉开序幕。"
-        ),
-        "cues": [
-            "一九三四年十月，中央红军从江西于都出发",
-            "八万六千余名将士，身着单衣，脚踏草鞋",
-            "在夜色中悄然渡河",
-            "面对国民党五十余万重兵的层层封锁",
-            "一场纵横十一省区、行程二万五千里的远征",
-            "就此拉开序幕",
-        ],
-    },
-    {
-        "id": "ch02",
-        "title": "血战湘江",
-        "text": (
-            "出发仅四十余日，湘江两岸硝烟弥漫。"
-            "三十万敌军主力从三面高压合围，红军以一比三点五的悬殊兵力，在脚山铺、光华铺激战五昼夜。"
-            "突破第四道封锁线后，中央红军由八万六千余人锐减至三万余人。"
-            "代价沉重，却没能阻挡革命火种继续西进。"
-        ),
-        "cues": [
-            "出发仅四十余日，湘江两岸硝烟弥漫",
-            "三十万敌军主力从三面高压合围",
-            "红军以一比三点五的悬殊兵力",
-            "在脚山铺、光华铺激战五昼夜",
-            "突破第四道封锁线后",
-            "中央红军由八万六千余人锐减至三万余人",
-            "代价沉重，却没能阻挡革命火种继续西进",
-        ],
-    },
-    {
-        "id": "ch03",
-        "title": "遵义转折 · 四渡赤水",
-        "text": (
-            "一九三五年一月，遵义会议在危急关头确立了正确领导。"
-            "随后三个月，面对四十万敌军的铁壁围堵，三万红军在赤水河谷四次飞渡、声东击西。"
-            "敌军重兵屡次扑空，红军灵巧穿插南渡乌江、巧渡金沙江，彻底跳出包围圈。"
-        ),
-        "cues": [
-            "一九三五年一月，遵义会议在危急关头确立了正确领导",
-            "随后三个月，面对四十万敌军的铁壁围堵",
-            "三万红军在赤水河谷四次飞渡、声东击西",
-            "敌军重兵屡次扑空",
-            "红军灵巧穿插南渡乌江、巧渡金沙江",
-            "彻底跳出包围圈",
-        ],
-    },
-    {
-        "id": "ch04",
-        "title": "飞夺泸定桥",
-        "text": (
-            "一九三五年五月二十九日，大渡河畔狂风呼啸。"
-            "红四团冒雨急行一昼夜二百四十里，抢抵泸定桥。"
-            "面对被抽空桥板的十三根冰冷铁索与对岸熊熊烈火，二十二名突击勇士攀链强攻，硬生生为北上主力打开了唯一生路。"
-        ),
-        "cues": [
-            "一九三五年五月二十九日，大渡河畔狂风呼啸",
-            "红四团冒雨急行一昼夜二百四十里，抢抵泸定桥",
-            "面对被抽空桥板的十三根冰冷铁索",
-            "与对岸熊熊烈火",
-            "二十二名突击勇士攀链强攻",
-            "硬生生为北上主力打开了唯一生路",
-        ],
-    },
-    {
-        "id": "ch05",
-        "title": "雪山草地",
-        "text": (
-            "随后，红军以南方单衣草鞋，徒步翻越海拔四千一百一十四米的夹金山，又穿越海拔约三千五百米的松潘草地。"
-            "高寒缺氧、断粮绝境，战士们煮皮带、啃草根、彼此搀扶。"
-            "他们平均年龄不到二十岁，却凭借如磐信念，走出了人类意志的极限。"
-        ),
-        "cues": [
-            "随后，红军以南方单衣草鞋",
-            "徒步翻越海拔四千一百一十四米的夹金山",
-            "又穿越海拔约三千五百米的松潘草地",
-            "高寒缺氧、断粮绝境",
-            "战士们煮皮带、啃草根、彼此搀扶",
-            "他们平均年龄不到二十岁",
-            "却凭借如磐信念，走出了人类意志的极限",
-        ],
-    },
-    {
-        "id": "ch06",
-        "title": "会宁会师",
-        "text": (
-            "一九三六年十月，红军三大主力在甘肃会宁与将台堡胜利会师。"
-            "历经七百四十四昼夜、行程二万五千里，中国革命自此转危为安。"
-            "每一代人有每一代人的长征路。作为新时代青年，让我们接过火炬，走好属于这一代人的长征。"
-        ),
-        "cues": [
-            "一九三六年十月",
-            "红军三大主力在甘肃会宁与将台堡胜利会师",
-            "历经七百四十四昼夜、行程二万五千里",
-            "中国革命自此转危为安",
-            "每一代人有每一代人的长征路",
-            "作为新时代青年，让我们接过火炬",
-            "走好属于这一代人的长征",
-        ],
-    },
+# 标点控制气口，分行对应单句字幕
+SCRIPT = [
+    ("于都夜渡", "-9%", [
+        "一九三四年十月，江西于都。",
+        "天黑了，河边的人还在忙。",
+        "乡亲们卸下自家的门板，",
+        "抬到河边，帮红军搭起浮桥。",
+        "八万六千多人的队伍，",
+        "就这样，分批渡过了于都河。",
+        "这条路的开头，是乡亲们用门板铺出来的。"]),
+    ("血战湘江", "-11%", [
+        "一个多月后，队伍来到了湘江边。",
+        "为了掩护中央机关和主力渡江，",
+        "许多战士留在了两岸的阻击阵地上。",
+        "第四道封锁线，终于突破了。",
+        "可再看这支队伍，",
+        "出发时的八万六千多人，",
+        "到这时，只剩下三万多人。"]),
+    ("遵义转折 · 四渡赤水", "-7%", [
+        "接下来的路，该怎么走？",
+        "一九三五年一月，遵义会议召开。",
+        "在生死关头，红军重新审视自己的选择。",
+        "你看，地图上这条曲折的红线，",
+        "四次越过赤水河。",
+        "每一次转向，都让对手难以预料。",
+        "随后，中央红军巧渡金沙江，",
+        "跳出了包围圈。"]),
+    ("飞夺泸定桥", "-9%", [
+        "一九三五年五月二十九日，大渡河畔。",
+        "红四团冒雨赶了一昼夜，",
+        "终于赶到泸定桥。",
+        "脚下是奔腾的河水，桥板大多已被拆去。",
+        "二十二名突击队员，攀着铁索向前。",
+        "身后的战友，一块接一块地铺上木板。",
+        "一座桥，又连起了两岸。"]),
+    ("雪山草地", "-11%", [
+        "六月，红军来到夹金山脚下。",
+        "山下已是夏天，山上却还覆盖着冰雪。",
+        "许多战士身上穿着单衣，",
+        "脚上还踩着草鞋。",
+        "到了八月，队伍又走进了茫茫草地。",
+        "看上去平坦的草丛里，藏着泥潭。",
+        "一双手拉住另一双手，",
+        "大家就这样，相互搀扶着往前走。"]),
+    ("胜利会师", "-10%", [
+        "一九三五年十月，中央红军到达陕北吴起镇。",
+        "二万五千里的长征，走到了这里。",
+        "一年后，红军三大主力在会宁、将台堡先后会师。",
+        "再回望这条路，",
+        "你还记得，于都河边的那些门板吗？",
+        "有人把门板抬到河边，有人在雪地里伸出手。",
+        "每一代人有每一代人的长征路。",
+        "我们这一代的长征路，就在脚下。"]),
 ]
+CHAPTERS = [dict(id=f"ch{i:02d}",title=title,rate=rate,text="".join(lines),
+                 cues=[line.rstrip("，。") for line in lines])
+            for i,(title,rate,lines) in enumerate(SCRIPT,1)]
 
 
 def normalise(text: str) -> str:
@@ -174,14 +125,17 @@ def char_time_map(narration: str, boundaries: list[dict]) -> list[tuple[float, f
     return char_times
 
 
-async def build_chapter(chapter: dict) -> dict:
+async def build_chapter(chapter: dict, female: bool) -> dict:
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    out_mp3 = AUDIO_DIR / f"{chapter['id']}.mp3"
+    folder = AUDIO_DIR / "female" if female else AUDIO_DIR
+    folder.mkdir(exist_ok=True)
+    out_mp3 = folder / f"{chapter['id']}.mp3"
 
     communicator = edge_tts.Communicate(
         chapter["text"],
-        voice=VOICE,
-        rate=RATE,
+        voice="zh-CN-XiaoxiaoNeural" if female else "zh-CN-YunyangNeural",
+        pitch="-4Hz",
+        rate=chapter["rate"],
         boundary="WordBoundary",
     )
 
@@ -255,15 +209,45 @@ async def build_chapter(chapter: dict) -> dict:
     }
 
 
-async def main() -> None:
+async def main(only: str | None = None) -> None:
     print("Rebuilding narration and word-level subtitle timeline…")
     results: dict[str, dict] = {}
     timings: dict[str, dict] = {}
+    if only:
+        if only not in {ch["id"] for ch in CHAPTERS}:
+            raise ValueError(only)
+        results = json.loads(SUBTITLE_OUT.read_text("utf8"))
+        timings = json.loads(TIMINGS_OUT.read_text("utf8"))
     for chapter in CHAPTERS:
-        built = await build_chapter(chapter)
+        if only and chapter["id"] != only:
+            continue
+        for female in (False,True):
+            for attempt in range(4):
+                try:
+                    track = await build_chapter(chapter, female)
+                    break
+                except Exception:
+                    if attempt == 3:
+                        raise
+                    await asyncio.sleep(2**attempt)
+            if not female:
+                built = track
+                continue
+            # 对齐两轨章节长度，保留各自的逐字字幕
+            ratio = track["duration"]/built["duration"]
+            dest = AUDIO_DIR / "female" / (chapter["id"]+".mp3")
+            with tempfile.TemporaryDirectory() as temp:
+                aligned = Path(temp)/dest.name
+                subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-i",str(dest),
+                                "-af",f"atempo={ratio}","-b:a","96k",str(aligned)],check=True)
+                dest.write_bytes(aligned.read_bytes())
+            for cue in track["cues"]:
+                for key in ("t0","t1"):
+                    cue[key] = round(cue[key]/ratio,2)
         results[chapter["id"]] = {
             "duration": built["duration"],
             "cues": built["cues"],
+            "femaleCues": track["cues"],
         }
         timings[chapter["id"]] = {
             "duration": built["duration"],
@@ -282,4 +266,7 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", choices=[ch["id"] for ch in CHAPTERS])
+    asyncio.run(main(parser.parse_args().only))

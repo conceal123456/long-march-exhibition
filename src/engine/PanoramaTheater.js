@@ -5,11 +5,6 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { PANORAMA_SCENES } from '../data/panoramaData.js';
 
-// Angles are relative to the artwork, not surveyed geographic bearings.
-function formatHeading(lonDeg) {
-  return String(((Math.round(lonDeg)%360)+360)%360).padStart(3,'0')+'°';
-}
-
 function yawPitchToVec3(yawDeg, pitchDeg, radius = 420) {
   const phi = THREE.MathUtils.degToRad(90 - pitchDeg);
   // SphereGeometry 经度起始偏移对齐，使 yaw = 0° 精准正对全景图横向正中央 (u = 0.5)
@@ -107,31 +102,21 @@ export class PanoramaTheater {
       <div class="panorama-caption scene-caption"></div>
       <button class="restore-hud" data-vr-act="clean">显示界面</button>
       <button class="discover" data-vr-act="discover"></button>
-      <aside class="bearing">
-        <div class="dial"><span>前</span></div>
-        <span id="vr-compass-text"></span>
-      </aside>
       <aside id="vr-story-card" class="vr-story-card collapsed">
         <button class="panel-close" aria-label="关闭" data-vr-act="toggle-story">×</button>
         <div class="vr-sc-kicker" id="vr-sc-loc"></div>
         <h2 class="vr-sc-title" id="vr-sc-title"></h2>
-        <div class="vr-sc-rule"></div>
-        <div class="vr-sc-poem-title" id="vr-sc-poem-title"></div>
-        <div class="vr-sc-poem" id="vr-sc-poem"></div>
         <p class="vr-sc-summary" id="vr-sc-summary"></p>
-        <div class="vr-sc-metrics" id="vr-sc-metrics"></div>
         <div class="vr-sc-hint">拖拽画面可 360° 自由转身 · 点击地标查看故事 · 场景为艺术复原</div>
       </aside>
 
-      <!-- 右侧热点考据详情卡 -->
+      <!-- 地标讲述 -->
       <aside id="vr-detail-card" class="vr-detail-card" aria-hidden="true">
         <div class="vr-dc-head">
           <span class="vr-dc-tag" id="vr-dc-tag">01</span>
-          <button type="button" class="vr-dc-close" data-vr-act="close-detail">收起 ✕</button>
+          <button type="button" class="vr-dc-close" data-vr-act="close-detail">收起　×</button>
         </div>
-        <div class="vr-dc-sub" id="vr-dc-sub"></div>
         <h3 class="vr-dc-title" id="vr-dc-title"></h3>
-        <div class="vr-dc-stat" id="vr-dc-stat"></div>
         <p class="vr-dc-body" id="vr-dc-body"></p>
         <button class="vr-object" data-vr-act="object" hidden></button>
         <div class="vr-dc-nav">
@@ -139,7 +124,7 @@ export class PanoramaTheater {
         </div>
       </aside>
 
-      <!-- 底部四幕全景切换条 + 方位罗盘 -->
+      <!-- 底部四幕全景切换条 -->
       <footer class="pano-rail">
         <button class="tour" data-vr-act="tour">▶　四境连播</button>
         <div class="pano-scenes">${switcherHtml}</div>
@@ -448,17 +433,12 @@ export class PanoramaTheater {
 
   _renderSceneInfo(sc) {
     const panel = this.root.querySelector('.panorama-caption');
-    panel.innerHTML = `<small>第${sc.num}境　 ───　 ${sc.date}</small><h2>${sc.name}</h2>
-      <p>${sc.location}　·　${sc.altitude}</p>`;
+    panel.innerHTML = `<small>第${sc.num}境　·　${sc.date}</small><h2>${sc.name}</h2>
+      <p>${sc.location}　·　艺术复原</p>`;
     panel.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:850});
     this.root.querySelector('#vr-sc-loc').textContent = `${sc.num} · ${sc.date} · ${sc.location}`;
     this.root.querySelector('#vr-sc-title').textContent = sc.name;
-    this.root.querySelector('#vr-sc-poem-title').textContent = `「${sc.poemTitle}」`;
-    this.root.querySelector('#vr-sc-poem').innerHTML = sc.poemLines.map((l) => `<div>${l}</div>`).join('');
     this.root.querySelector('#vr-sc-summary').textContent = sc.summary;
-    this.root.querySelector('#vr-sc-metrics').innerHTML = sc.metrics
-      .map((m) => `<div class="vr-metric"><span>${m.k}</span><strong>${m.v}</strong></div>`)
-      .join('');
   }
 
   _rebuildHotspots(sc) {
@@ -474,7 +454,7 @@ export class PanoramaTheater {
         <span class="vr-hs-core">${hs.tag}</span>
         <span class="vr-hs-label">
           <strong>${hs.label}</strong>
-          <small>${hs.sub}</small>
+
         </span>
       `;
       btn.addEventListener('pointerenter', () => {
@@ -509,15 +489,15 @@ export class PanoramaTheater {
     this.autoRotate = false;
     this._syncToggleBtns();
 
-    // 平滑转头朝向该热点（略微留出右侧详情卡空间）
+    // 平滑转头朝向该热点，为左下方文字留出空间
     const animState = { yaw: this.targetYaw, pitch: this.targetPitch, fov: this.targetFov };
     // 处理 360° 最短角路径
     let deltaYaw = (((hs.yaw - this.targetYaw + 180) % 360 + 360) % 360) - 180;
     const destYaw = this.targetYaw + deltaYaw;
     this.cameraTween?.kill();
     this.cameraTween = gsap.to(animState, {
-      yaw: destYaw+(this.camera.aspect>1.15?12:0),
-      pitch: hs.pitch,
+      yaw: destYaw-(this.camera.aspect>1.15?16:0),
+      pitch: Math.max(-46,hs.pitch-(this.camera.aspect>1.15?3:15)),
       fov: this.camera.aspect>1.15?54:70,
       duration: 0.95,
       ease: 'power2.out',
@@ -531,16 +511,17 @@ export class PanoramaTheater {
     this.hotspotNodes.forEach((n) => n.el.classList.toggle('active', n.hs.id === hs.id));
 
     const card = this.root.querySelector('#vr-detail-card');
-    this.root.querySelector('#vr-dc-tag').textContent = `场景故事 · ${hs.tag}`;
-    this.root.querySelector('#vr-dc-sub').textContent = hs.sub;
+    this.root.querySelector('#vr-dc-tag').textContent = `${sc.name}　/　${hs.tag}`;
     this.root.querySelector('#vr-dc-title').textContent = hs.title;
-    this.root.querySelector('#vr-dc-stat').textContent = hs.stat;
     this.root.querySelector('#vr-dc-body').textContent = hs.detail;
     const object=this.root.querySelector('.vr-object');
     const related={sp_shoes:'cloth-03',jj_tracks:'cloth-01',jj_line:'cloth-02',sp_fire:'food-02',sp_bog:'food-03',ld_chains:'weapon-03'};
     this.related=EXHIBITION_SECTIONS.flatMap(section=>section.items).find(item=>item.id===related[hs.id]);
     object.hidden=!this.related;
-    if(this.related)object.innerHTML=`<img src="${this.related.image}" alt=""><span>对照馆藏　↗<br>${this.related.name}</span>`;
+    if(this.related) {
+      object.innerHTML=`<img src="${this.related.image}" alt=""><span>对照馆藏 ↗</span>`;
+      object.setAttribute('aria-label','对照馆藏 · '+this.related.name);
+    }
     card.scrollTop=0;
     card.classList.add('open');
     card.setAttribute('aria-hidden', 'false');
@@ -565,7 +546,7 @@ export class PanoramaTheater {
     const behind=facing%2===0;
     const yaw=(facing+1)*180+(behind?0:sc.initialYaw);
     this.cameraTween=gsap.to(this,{
-      targetYaw:yaw,targetPitch:behind?(sc.id==='songpan'?-9:0):sc.initialPitch,
+      targetYaw:yaw,targetPitch:behind?(sc.id==='songpan'?(this.camera.aspect<1?-18:-9):0):sc.initialPitch,
       targetFov:this.camera.aspect<1?79:65,ease:'power2.inOut',duration:1.35
     });
   }
@@ -696,7 +677,7 @@ export class PanoramaTheater {
       const sx = (proj.x * 0.5 + 0.5) * w;
       const sy = (-proj.y * 0.5 + 0.5) * h;
       const inBounds=sx>26&&sx<w-26&&sy>86&&sy<h*.78&&
-        !(sx<w*(w<760?.8:.34)&&sy>h*.57)&&!(sx>w-160&&sy<h*.35)
+        !(sx<w*(w<760?.8:.34)&&sy>h*(w<760?.65:.57))
         &&!(w>780&&sx>w-245&&sy>h*.7);
       item.el.classList.toggle('flip',sx>w-275);
       item.el.tabIndex = inBounds && !this.touring ? 0 : -1;
@@ -725,7 +706,6 @@ export class PanoramaTheater {
         else this.loadScene(this.sceneIdx+1);
       }
     }
-    this.root.querySelector('.dial').style.rotate = -this.curYaw+'deg';
 
     if (this.autoRotate && !this.dragging && !this.hoveringHotspot) {
       this.targetYaw += dt * 3.5;
@@ -746,10 +726,6 @@ export class PanoramaTheater {
     this.renderer.render(this.scene, this.camera);
     this._updateHotspotsProjection();
 
-    const compassEl = this.root.querySelector('#vr-compass-text');
-    if (compassEl) {
-      compassEl.textContent = formatHeading(this.curYaw);
-    }
   };
 
   show(startSceneIdx = 0, instant = false) {

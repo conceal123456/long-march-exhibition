@@ -104,7 +104,7 @@ function cover() {
       `<i style="left:${(i*37+4)%99}%;top:${(i*31+14)%80+10}%;animation-delay:-${i*1.71}s;animation-duration:${10+i%8}s"></i>`).join('')}</div>
     <div class="frontispiece">
       <div class="years">${star}<i></i>1934 <span>—</span> 1936</div>
-      <h1><img src="${brushTitle}" alt="铁血长征" draggable="false"/><span class="chop">万里征程</span></h1>
+      <h1><img src="${brushTitle}" alt="铁血长征" draggable="false"/></h1>
       <p>红军不怕远征难，万水千山只等闲。</p>
       <div class="choices">
         <button class="vermillion" data-to="1">开启长卷 ${arrow}</button>
@@ -128,7 +128,6 @@ function poem() {
     <div class="verses" aria-label="${POEM_LINES.join('，')}">
       ${POEM_LINES.map((line,i)=>`<div aria-hidden="true">${[...line].map((ch,j)=>
         `<span style="--d:${i*7+j};--line:${i}">${ch}</span>`).join('')}</div>`).join('')}
-      <b style="--line:8">长征</b>
     </div>
     <button data-action="replay">${icon('<path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/>')}重展诗卷</button>
   </section>`;
@@ -147,7 +146,7 @@ function vistas() {
             <img src="${s.texture}" alt=""/>
             <small><b>${s.num}</b>　${s.date}</small>
             <strong>${s.name}</strong>
-            <span>${s.poemTitle}</span>
+            <span>${s.location}</span>
             <span class="object-foot">进入全景 ${arrow}</span>
           </button>`).join('')}
       </div>
@@ -162,14 +161,14 @@ function finale() {
         <img src="${print}" alt="《红军不怕远征难》版画"/>
         <small>六幕纪录片　/　1934 — 1936</small>
         <h2>以影像<br>重走长征</h2>
-        <p>从于都夜渡到会宁会师，跟随旁白，在历史画作与三维地形间重走长征路。</p>
+        <p>跟着一块门板的故事，从于都河走向西北。片长约 2 分 35 秒，可切换男声或女声。</p>
         <button class="vermillion" data-action="cinema">${play} 进入 3D 纪录片</button>
       </article>
       <article>
         <small>课堂互动　/　扫码参与</small>
         <h2>随堂测验</h2>
         <button class="qr-trigger" data-project-qr title="放大二维码"><img id="ex-hub-qr" alt="放大随堂测验二维码"/><span>点击放大</span></button>
-        <p>随机抽取 5 题，提交后查看成绩和排名。</p>
+        <p>${location.protocol==='file:'?'本地演示可选“现场答题”。扫码使用线上题库。':'从 20 题中随机抽取 5 题，提交后查看成绩和排名。'}</p>
         <button class="vermillion" data-action="quiz">打开测验与排名 ${arrow}</button>
       </article>
     </div>

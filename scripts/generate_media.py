@@ -1,6 +1,6 @@
 """
 生成「铁血长征」交互式 3D 数字纪录片全部离线媒体资产：
-1. 调用 edge-tts (zh-CN-YunjianNeural, 语速 -5%) 生成 6 章纪录片旁白 MP3 并精确测算秒数
+1. 调用 edge-tts 生成 6 章纪录片旁白 MP3 并精确测算秒数
 2. 基于构图透视先验 + 图像亮度/边缘梯度 + 多级高斯平滑，为 9 幅历史油画生成平滑深度图 (Depth Maps)
 """
 import asyncio
@@ -8,73 +8,11 @@ import json
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
-import edge_tts
-from mutagen.mp3 import MP3
 
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = ROOT / "src" / "assets" / "audio"
 DEPTH_DIR = ROOT / "src" / "assets" / "depth"
 PAINT_DIR = ROOT / "src" / "assets"
-VOICE = "zh-CN-YunjianNeural"
-RATE = "-5%"
-
-CHAPTER_SCRIPTS = [
-    {
-        "id": "ch01",
-        "title": "于都夜渡 · 铁血远征",
-        "text": (
-            "一九三四年十月，中央红军从江西于都出发。"
-            "八万六千余名中央红军将士，身着单衣，脚踏草鞋，在夜色中悄然渡河。"
-            "面对国民党五十余万重兵的层层封锁，一场纵横十一省区、行程二万五千里的伟大远征，就此拉开序幕。"
-        ),
-    },
-    {
-        "id": "ch02",
-        "title": "血战湘江 · 突破封锁",
-        "text": (
-            "出发仅四十余日，湘江两岸硝烟弥漫。"
-            "三十万敌军主力从三面高压合围，红军以一比三点五的悬殊兵力，在脚山铺、光华铺激战五昼夜。"
-            "突破第四道封锁线后，中央红军由八万六千余人锐减至三万余人。代价沉重，却没能阻挡革命火种继续西进。"
-        ),
-    },
-    {
-        "id": "ch03",
-        "title": "遵义转折 · 四渡赤水",
-        "text": (
-            "一九三五年一月，遵义会议在危急关头确立了正确领导。"
-            "随后三个月，面对四十万敌军的铁壁围堵，三万红军在赤水河谷四次飞渡、声东击西。"
-            "敌军重兵屡次扑空，红军灵巧穿插南渡乌江、巧渡金沙江，彻底跳出包围圈。"
-        ),
-    },
-    {
-        "id": "ch04",
-        "title": "飞夺泸定桥 · 铁索惊雷",
-        "text": (
-            "一九三五年五月二十九日，大渡河畔狂风呼啸。"
-            "红四团冒雨急行一昼夜二百四十里，抢抵泸定桥。"
-            "面对被抽空桥板的十三根冰冷铁索与对岸熊熊烈火，二十二名突击勇士攀链强攻，硬生生为北上主力打开了唯一生路。"
-        ),
-    },
-    {
-        "id": "ch05",
-        "title": "雪山草地 · 意志极限",
-        "text": (
-            "随后，红军以南方单衣草鞋，徒步翻越海拔四千一百一十四米的夹金山，又纵穿海拔三千五百五十米的松潘草地。"
-            "高寒缺氧、断粮绝境，战士们煮皮带、啃草根、彼此搀扶。"
-            "他们平均年龄不到二十岁，却凭借如磐信念，走出了人类意志的极限。"
-        ),
-    },
-    {
-        "id": "ch06",
-        "title": "会宁会师 · 新时代长征",
-        "text": (
-            "一九三六年十月，红军三大主力在甘肃会宁与将台堡胜利会师。"
-            "历经七百四十四昼夜、行程二万五千里，中国革命自此转危为安。"
-            "每一代人有每一代人的长征路。作为新时代青年，让我们接过火炬，走好属于这一代人的长征。"
-        ),
-    },
-]
-
 # 每幅油画的构图深度先验类型，确保 2.5D 视差立体纵深自然无撕裂
 DEPTH_PROFILES = {
     "01_ruijin.jpg": "ground_recede",
@@ -90,33 +28,9 @@ DEPTH_PROFILES = {
 
 
 async def generate_voiceovers():
-    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    timings = {}
-    total_sec = 0.0
-    for ch in CHAPTER_SCRIPTS:
-        out_mp3 = AUDIO_DIR / f"{ch['id']}.mp3"
-        if not out_mp3.exists() or out_mp3.stat().st_size < 5000:
-            last_err = None
-            for attempt in range(4):
-                try:
-                    await asyncio.sleep(0.7 * (attempt + 1))
-                    comm = edge_tts.Communicate(ch["text"], voice=VOICE, rate=RATE)
-                    await comm.save(str(out_mp3))
-                    last_err = None
-                    break
-                except Exception as exc:
-                    last_err = exc
-                    print(f"  [TTS retry {attempt+1}] {ch['id']}: {exc}")
-            if last_err is not None:
-                raise last_err
-        info = MP3(str(out_mp3)).info
-        dur = round(float(info.length), 2)
-        size_kb = round(out_mp3.stat().st_size / 1024, 1)
-        timings[ch["id"]] = {"duration": dur, "sizeKB": size_kb, "title": ch["title"]}
-        total_sec += dur
-        print(f"  [TTS] {ch['id']}.mp3 -> {dur:5.2f}s ({size_kb} KB) | {ch['title']}")
-    print(f"Total narration duration: {total_sec:.2f}s ({int(total_sec//60)}m {total_sec%60:.1f}s)")
-    return timings
+    from rebuild_narration_timeline import main as rebuild, TIMINGS_OUT
+    await rebuild()
+    return json.loads(TIMINGS_OUT.read_text("utf8"))
 
 
 def build_depth_map(img_path: Path, profile: str, out_path: Path):
@@ -192,7 +106,7 @@ def generate_all_depths():
 
 
 async def main():
-    print("=== 1/2 Generating Documentary Voiceovers (zh-CN-YunjianNeural) ===")
+    print("=== 1/2 Generating Documentary Voiceovers (Yunyang + Xiaoxiao) ===")
     timings = await generate_voiceovers()
     print("\n=== 2/2 Generating Perceptual Depth Maps ===")
     generate_all_depths()

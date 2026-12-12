@@ -1,5 +1,5 @@
 // Vite-only, frame-accurate video export. The live application does not load this module.
-import {STORYBOARD} from '../src/data/storyboard.js';
+import {storyboardFor} from '../src/data/storyboard.js';
 import {FilmGraphics} from '../src/engine/FilmGraphics.js';
 import {CinemaStage} from '../src/engine/CinemaStage.js';
 import lettering from '../src/assets/ink/title.webp';
@@ -12,7 +12,8 @@ function surface(){
   return c.getContext('2d',{alpha:false});
 }
 const preload=async url=>{const img=new Image();img.src=url;await img.decode();return img};
-export async function render() {
+export async function render(female=false) {
+  const STORYBOARD=storyboardFor(female);
   const shots=STORYBOARD.flatMap(ch=>ch.segments);
   for(const shot of shots) if(shot.imgA) shot.image=await preload(shot.imgA);
   const brush=await preload(lettering);

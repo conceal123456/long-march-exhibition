@@ -23,14 +23,14 @@
 .exam .answer {display:flex;gap:1em;align-items:center;color:var(--ink);background:#fffdf6bf;border:1px solid var(--hair);padding:1em 1.2em;min-height:clamp(66px,9vh,112px);font:500 clamp(17px,1.36vw,27px)/1.5 Arial,"Microsoft YaHei",sans-serif;text-align:left;transition:background .18s}
 .exam .answer b {font:bold 1.16em Arial;color:#996635;min-width:1.55em;border-right:1px solid var(--hair)}
 .exam .answer i {margin-left:auto;font:600 1.15em Arial}
-.exam .answer:is(.chosen,.miss) {color:var(--red);background:#fae6d7;border-color:#b45035}
+.exam .answer:is(.chosen,.miss) {color:var(--red);background:#fff5de;border-color:#b45035}
 .exam .answer.right {background:#e5eee2;color:#18543d;border-color:#508169}
 .exam .answer:is(.right,.chosen,.miss) b {color:inherit}
 @media(hover:hover){.exam .answer:hover:enabled {box-shadow:inset 0 0 0 1px #b04a2d}}
 .exam footer {margin:3.5vh 0 0;padding:2.4vh 0 0;border-top:1px solid var(--hair);gap:8px}
 .exam footer span {font-size:15px;color:#765b44}
 .exam footer button,.demobar button,.board-tools button,.sq-container .sq-footer-actions button,.sq-container .sq-retry-btn {color:var(--red);font-weight:bold;padding:10px 0}
-.exam footer button.continue,.sq-container .sq-btn-primary {background:var(--red);color:white;padding:15px 1.8em;font:bold 18px var(--song);letter-spacing:.1em}
+.exam footer button.continue,.sq-container .sq-btn-primary {background:#fffbf0;color:#73341f;border:1px solid #ab8051;padding:15px 1.8em;font:bold 18px var(--song);letter-spacing:.1em}
 .exam button:disabled {cursor:default}
 .exam footer button:disabled {opacity:.42}
 .exam .insight {line-height:1.85;margin-top:1.6em;border-left:2px solid;padding-left:1em;font-size:clamp(16px,1.2vw,23px)}

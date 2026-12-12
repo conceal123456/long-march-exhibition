@@ -1,6 +1,6 @@
 """
 电影级离线视听资产生成器：
-1. 调用 edge-tts (zh-CN-YunjianNeural) 导出每章 MP3 及毫秒级精准短句字幕时间轴（严格单行 10-18 字，绝不断词断数字）
+1. 生成云扬与晓晓两版逐章配音，按各自的字级时间戳导出字幕。
 2. 基于 9 幅历史油画 + 深度图，使用 OpenCV 深度映射 2.5D 光学推拉 + 电影光影/风雪/火光/晨光渲染 + imageio-ffmpeg (H.264)
    合成 6 段 2.39:1 宽银幕真视频 MP4 (供 Three.js THREE.VideoTexture 曲面银幕播放)
 """
@@ -12,8 +12,6 @@ import cv2
 import imageio.v2 as imageio
 import numpy as np
 from PIL import Image
-import edge_tts
-from mutagen.mp3 import MP3
 
 ROOT = Path(__file__).resolve().parent.parent
 PAINT_DIR = ROOT / "src" / "assets"
@@ -23,153 +21,7 @@ VIDEO_DIR = ROOT / "src" / "assets" / "videos"
 VIDEO_DIR.mkdir(parents=True, exist_ok=True)
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
-VOICE = "zh-CN-YunjianNeural"
-RATE = "-5%"
-
-# 严格按自然呼吸停顿拆分为单行影院字幕（每条 10–18 字，绝不拆断“三点五”等数字词组）
-CHAPTER_LINES = [
-    {
-        "id": "ch01",
-        "lines": [
-            "一九三四年十月，江西瑞金，于都河畔。",
-            "八万六千余名中央红军将士，",
-            "身着单衣，脚踏草鞋，在夜色中悄然渡河。",
-            "面对国民党五十余万重兵的层层封锁，",
-            "一场纵横十一省区、行程二万五千里的远征，",
-            "就此拉开序幕。",
-        ],
-    },
-    {
-        "id": "ch02",
-        "lines": [
-            "出发仅四十余日，湘江两岸硝烟弥漫。",
-            "三十万敌军主力从三面高压合围，",
-            "红军以一比三点五的悬殊兵力，",
-            "在脚山铺、光华铺激战五昼夜。",
-            "突破第四道封锁线后，",
-            "中央红军由八万六千余人锐减至三万余人。",
-            "代价沉重，却没能阻挡革命火种继续西进。",
-        ],
-    },
-    {
-        "id": "ch03",
-        "lines": [
-            "一九三五年一月，遵义会议在危急关头确立了正确领导。",
-            "随后三个月，面对四十万敌军的铁壁围堵，",
-            "三万红军在赤水河谷四次飞渡、声东击西。",
-            "敌军重兵屡次扑空，",
-            "红军灵巧穿插南渡乌江、巧渡金沙江，",
-            "彻底跳出包围圈。",
-        ],
-    },
-    {
-        "id": "ch04",
-        "lines": [
-            "一九三五年五月二十九日，大渡河畔狂风呼啸。",
-            "红四团冒雨急行一昼夜二百四十里，抢抵泸定桥。",
-            "面对被抽空桥板的十三根冰冷铁索，",
-            "与对岸熊熊燃烧的烈火，",
-            "二十二名突击勇士攀链强攻，",
-            "硬生生为北上主力打开了唯一生路。",
-        ],
-    },
-    {
-        "id": "ch05",
-        "lines": [
-            "随后，红军以南方单衣草鞋，",
-            "徒步翻越海拔四千一百一十四米的夹金山，",
-            "又纵穿海拔三千五百五十米的松潘草地。",
-            "高寒缺氧、断粮绝境，",
-            "战士们煮皮带、啃草根、彼此搀扶。",
-            "他们平均年龄不到二十岁，",
-            "却凭借如磐信念，走出了人类意志的极限。",
-        ],
-    },
-    {
-        "id": "ch06",
-        "lines": [
-            "一九三六年十月，",
-            "红军三大主力在甘肃会宁与将台堡胜利会师。",
-            "历经七百四十四昼夜、行程二万五千里，",
-            "中国革命自此转危为安。",
-            "每一代人有每一代人的长征路。",
-            "作为新时代青年，让我们接过火炬，",
-            "走好属于这一代人的长征。",
-        ],
-    },
-]
-
-
-async def build_exact_subtitles():
-    """利用 edge-tts 实时 WordBoundary/SentenceBoundary 为每条单行影院字幕计算精准起止秒数。"""
-    results = {}
-    for ch in CHAPTER_LINES:
-        cid = ch["id"]
-        lines = ch["lines"]
-        full_text = "".join(lines)
-        mp3_path = AUDIO_DIR / f"{cid}.mp3"
-
-        # 收集边界时间戳（同时刷新保证音频与字幕100%一致）
-        boundaries = []
-        audio_chunks = bytearray()
-        for attempt in range(4):
-            try:
-                await asyncio.sleep(0.6 * (attempt + 1))
-                comm = edge_tts.Communicate(full_text, voice=VOICE, rate=RATE)
-                boundaries.clear()
-                audio_chunks.clear()
-                async for msg in comm.stream():
-                    if msg["type"] == "audio":
-                        audio_chunks.extend(msg["data"])
-                    elif msg["type"] in ("WordBoundary", "SentenceBoundary"):
-                        boundaries.append({
-                            "t0": msg["offset"] / 1e7,
-                            "t1": (msg["offset"] + msg["duration"]) / 1e7,
-                            "text": msg["text"],
-                        })
-                if len(audio_chunks) > 5000:
-                    mp3_path.write_bytes(audio_chunks)
-                    break
-            except Exception as e:
-                print(f"  [TTS retry {attempt+1}] {cid}: {e}")
-
-        dur = round(float(MP3(str(mp3_path)).info.length), 2)
-
-        # 基于字符累计权重与语音边界精准映射每条短句的起止时间
-        # 标点停顿给与微权重（句号 2.2，逗号顿号 1.3，汉字 1.0），在真实音频总长内高精度对齐
-        def line_weight(s):
-            w = 0.0
-            for ch_c in s:
-                if ch_c in "。！？":
-                    w += 2.6
-                elif ch_c in "，、；":
-                    w += 1.4
-                else:
-                    w += 1.0
-            return w
-
-        weights = [line_weight(s) for s in lines]
-        total_w = sum(weights)
-        # 扣除片尾约 0.35s 自然尾音，按精确语音长度分段
-        usable_dur = max(1.0, dur - 0.3)
-        cues = []
-        cursor = 0.12
-        for i, (ln, w) in enumerate(zip(lines, weights)):
-            seg_d = (w / total_w) * (usable_dur - 0.12)
-            t0 = round(cursor, 2)
-            t1 = round(min(dur + 0.6, cursor + seg_d), 2)
-            # 去掉行末多余逗号/句号，呈现标准院线电影字幕洁净感
-            clean_sub = ln.rstrip("，。、；")
-            cues.append({"t0": t0, "t1": t1, "text": clean_sub})
-            cursor += seg_d
-
-        results[cid] = {"duration": dur, "cues": cues}
-        print(f"  [SUB] {cid}.mp3 -> {dur:.2f}s | {len(cues)} clean 1-line cues")
-
-    out_json = ROOT / "src" / "data" / "exactSubtitles.json"
-    out_json.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Saved exact subtitle manifest -> {out_json}")
-    return results
+from rebuild_narration_timeline import main as build_exact_subtitles
 
 
 def load_plate(img_name: str, W: int, H: int):

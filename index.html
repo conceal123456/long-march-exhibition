@@ -60,16 +60,16 @@
       <div class="curtain-era">入党积极分子专题交互纪录片 · 一九三四 — 一九三六</div>
       <div class="curtain-rule"></div>
       <h1 class="curtain-title">铁血长征</h1>
-      <p class="curtain-subtitle">真实中国地理高程沙盘 · 战史制图与历史影像纪实</p>
+      <p class="curtain-subtitle">山河沙盘 · 长征路线与历史场景复原</p>
 
       <div class="curtain-plaque" aria-label="核心历史纪实铭牌">
-        <div class="cp-item"><span class="cp-val">744</span><span class="cp-lbl">昼夜转战</span></div>
+        <div class="cp-item"><span class="cp-val">1934.10</span><span class="cp-lbl">于都夜渡</span></div>
         <span class="cp-sep"></span>
-        <div class="cp-item"><span class="cp-val">25,000</span><span class="cp-lbl">里长征行程</span></div>
+        <div class="cp-item"><span class="cp-val">1935.05</span><span class="cp-lbl">飞夺泸定桥</span></div>
         <span class="cp-sep"></span>
-        <div class="cp-item"><span class="cp-val">11</span><span class="cp-lbl">纵横省区</span></div>
+        <div class="cp-item"><span class="cp-val">1935.10</span><span class="cp-lbl">中央红军到达陕北</span></div>
         <span class="cp-sep"></span>
-        <div class="cp-item"><span class="cp-val">4,114<small>m</small></span><span class="cp-lbl">翻越夹金山垭口</span></div>
+        <div class="cp-item"><span class="cp-val">1936.10</span><span class="cp-lbl">三大主力会师</span></div>
       </div>
 
       <div class="curtain-actions">
@@ -96,6 +96,7 @@
         <button id="btn-toggle-play" class="cap-btn accent" type="button" title="播放/暂停 [Space]">▶ 播放</button>
         <button id="btn-next-ch" class="cap-btn" type="button" title="下一章 [→]">›</button>
         <span class="cap-sep"></span>
+        <button id="btn-voice" class="cap-btn" type="button" title="切换男声与女声旁白" aria-pressed="false">旁白·男声</button>
         <button id="btn-mute" class="cap-btn" type="button" title="静音开关 [M]">音效</button>
         <button id="btn-charts" class="cap-btn" type="button" aria-pressed="false" title="开关数据图解 [G]">图解</button><button id="btn-archive" class="cap-btn" type="button" title="查阅历史档案 [D]">档案</button>
         <button id="btn-open-vr" class="cap-btn" type="button" title="进入 360° VR 全景 [V]">VR 全景</button>
@@ -116,13 +117,16 @@
 
       <div class="ad-body">
         <button id="btn-free-terrain" class="ad-sandbox-btn" type="button">
-          切换至 3D 真实 DEM 中国山河全景（自由旋转）
+          自由旋转查看三维地形
         </button>
 
-        <div class="ad-section-label">敌我态势对比</div>
+        <div class="ad-section-label">历史背景</div>
+        <p id="ad-summary" class="ad-summary"></p>
+        <details class="ad-extra">
+        <summary>展开阶段数据</summary>
         <div class="ad-vs-card">
           <div class="ad-vs-head">
-            <span class="ad-vs-sub">兵力悬殊</span>
+            <span class="ad-vs-sub">阶段对照</span>
             <span id="ad-ratio" class="ad-vs-ratio">兵力对比 1 : 5.8</span>
           </div>
           <div class="ad-bars">
@@ -139,19 +143,19 @@
           <div id="ad-supply-blue" class="ad-compare-row blue"></div>
         </div>
 
-        <div class="ad-section-label">海拔与兵力曲线</div>
+        </details>
+        <div class="ad-section-label">沿途变化</div>
         <div>
           <div class="ad-chart-tabs">
-            <button id="ad-tab-elev" class="ad-chart-tab active" type="button">海拔剖面 (210m→4114m)</button>
-            <button id="ad-tab-troops" class="ad-chart-tab" type="button">红军兵力变化 (8.6万→7万)</button>
+            <button id="ad-tab-elev" class="ad-chart-tab active" type="button">沿途海拔示意</button>
+            <button id="ad-tab-troops" class="ad-chart-tab" type="button">各阶段人数示意</button>
           </div>
           <div class="ad-chart-box">
             <svg id="archive-dual-svg" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
         </div>
 
-        <div class="ad-section-label">历史背景与战地日记</div>
-        <p id="ad-summary" class="ad-summary"></p>
+        <div class="ad-section-label">场景想象</div>
         <div class="ad-diary">
           <div id="ad-diary"></div>
           <div id="ad-diary-src" class="ad-diary-src"></div>

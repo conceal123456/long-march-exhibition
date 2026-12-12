@@ -361,7 +361,7 @@ export class QuizTheater {
         <aside class="qz-side">
           <div class="qz-qr-panel">
             <h3>扫码参与答题</h3>
-            <p class="qz-qr-tip">随机 5 题　/　每题 20 分</p>
+            <p class="qz-qr-tip">${location.protocol==='file:'?'扫码访问线上版 · 离线请选现场答题':'随机 5 题　/　每题 20 分'}</p>
             <button type="button" class="qz-qr-frame" data-project-qr>
               <img id="quiz-qr-img" src="${this.qrDataUrl}" alt="扫码答题二维码" /><span>点击放大</span>
             </button>

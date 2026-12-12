@@ -159,12 +159,6 @@ body.view-exhibition { overflow:hidden; background:#f4ecdc; }
 .frontispiece img {width:100%;display:block;filter:url(#ink-alpha);clip-path:inset(0)}
 .current .frontispiece h1 {animation:inkTitle 1.25s var(--ease-film) both}
 @keyframes inkTitle {from{clip-path:inset(0 100% 0 0);transform:scale(1.06)}to{clip-path:inset(0 -10% -5% 0);transform:none}}
-.chop {
-  position:absolute;right:-5%;bottom:10%;writing-mode:vertical-rl;
-  font:700 .68em/1.3 KaiTi,serif;color:#fff2d9;letter-spacing:.09em;
-  background:var(--red);border:1px solid #f5ddbd;outline:1px solid var(--red);
-  padding:.25em .08em;border-radius:2px;transform:rotate(4deg);
-}
 .frontispiece p {font-weight:bold;font-size:1.04em;letter-spacing:.16em}
 .choices,.exhibition-hall .vermillion,.watch,.watch span {display:flex;align-items:center;justify-content:center}
 .choices {justify-content:flex-start;gap:2.1em;margin-top:9%;font-size:.87em;font-weight:bold}

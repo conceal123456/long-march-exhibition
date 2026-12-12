@@ -89,7 +89,7 @@ export class VisualTheaters {
           </div>
           <div class="metric-cell accent-red">
             <span class="mc-label">单兵行军装具</span>
-            <strong class="mc-val red">单衣草鞋</strong>
+            <strong class="mc-val red">单衣、草鞋</strong>
           </div>
         </div>
 
@@ -534,7 +534,7 @@ export class VisualTheaters {
           </div>
           <div class="tp-headline-row">
             <strong class="tp-big-num"><span class="tp-num-mono">4,114</span><span class="unit-sm">米</span></strong>
-            <span class="tp-ratio-badge gold">单衣草鞋 · 徒步翻越</span>
+            <span class="tp-ratio-badge gold">单衣、草鞋 · 徒步翻越</span>
           </div>
         </div>
 
@@ -586,20 +586,20 @@ export class VisualTheaters {
 
         <div class="metric-grid-2x2">
           <div class="metric-cell">
-            <span class="mc-label">垭口极端低温</span>
-            <strong class="mc-val"><span class="mc-num">-20</span> ℃</strong>
+            <span class="mc-label">山口天气</span>
+            <strong class="mc-val">寒冷多雪</strong>
           </div>
           <div class="metric-cell">
-            <span class="mc-label">空气含氧量</span>
-            <strong class="mc-val"><span class="mc-num">&lt; 60%</span></strong>
+            <span class="mc-label">高海拔环境</span>
+            <strong class="mc-val">空气稀薄</strong>
           </div>
           <div class="metric-cell accent-gold">
-            <span class="mc-label">行军御寒装备</span>
-            <strong class="mc-val gold">单衣草鞋</strong>
+            <span class="mc-label">行军穿着</span>
+            <strong class="mc-val gold">单衣、草鞋</strong>
           </div>
           <div class="metric-cell accent-red">
-            <span class="mc-label">红军战士平均年龄</span>
-            <strong class="mc-val red"><span class="mc-num">&lt; 20</span> 岁</strong>
+            <span class="mc-label">翻越夹金山</span>
+            <strong class="mc-val red"><span class="mc-num">1935.06</span></strong>
           </div>
         </div>
       </div>
@@ -661,11 +661,11 @@ export class VisualTheaters {
             <strong class="mc-val gold"><span class="mc-num">1936.10.22</span></strong>
           </div>
           <div class="metric-cell">
-            <span class="mc-label">历时转战</span>
-            <strong class="mc-val"><span class="mc-num">744</span> 昼夜</strong>
+            <span class="mc-label">中央红军到达陕北</span>
+            <strong class="mc-val"><span class="mc-num">1935.10</span></strong>
           </div>
           <div class="metric-cell accent-red">
-            <span class="mc-label">总行军里程</span>
+            <span class="mc-label">中央红军长征里程</span>
             <strong class="mc-val red"><span class="mc-num">25,000</span> 里</strong>
           </div>
         </div>
@@ -695,11 +695,11 @@ export class VisualTheaters {
 
         <div class="metric-grid-2x2">
           <div class="metric-cell">
-            <span class="mc-label">全程历时</span>
-            <strong class="mc-val"><span class="mc-num">744</span> 昼夜</strong>
+            <span class="mc-label">中央红军到达陕北</span>
+            <strong class="mc-val"><span class="mc-num">1935.10</span></strong>
           </div>
           <div class="metric-cell accent-red">
-            <span class="mc-label">远征总里程</span>
+            <span class="mc-label">中央红军长征里程</span>
             <strong class="mc-val red"><span class="mc-num">25,000</span> 里</strong>
           </div>
           <div class="metric-cell accent-gold">
@@ -714,7 +714,7 @@ export class VisualTheaters {
 
         <div class="epilogue-motto">
           <div class="epilogue-motto-main">每一代人有每一代人的长征路</div>
-          <div class="epilogue-motto-sub">接过历史火炬 · 走好属于新时代青年的长征</div>
+          <div class="epilogue-motto-sub">我们这一代的长征路，就在脚下</div>
         </div>
 
         <div class="tp-note-box">

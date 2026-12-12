@@ -6,7 +6,7 @@ import './styles/projection.css';
 import './styles/classroom.css';
 import {FilmGraphics} from './engine/FilmGraphics.js';
 import originalScore from './assets/audio/passage.mp3';
-import { STORYBOARD } from './data/storyboard.js';
+import { storyboardFor } from './data/storyboard.js';
 import { STATIONS, DUAL_PROFILE } from './data/longMarchData.js';
 import { CinemaStage } from './engine/CinemaStage.js';
 import { AudioDirector } from './engine/AudioDirector.js';
@@ -16,6 +16,7 @@ import { ExhibitionHall } from './ui/ExhibitionHall.js';
 import { QuizTheater } from './ui/QuizTheater.js';
 import { PanoramaTheater } from './engine/PanoramaTheater.js';
 import { SandboxWorkbench } from './ui/SandboxWorkbench.js';
+import './styles/paper.css';
 
 document.addEventListener('DOMContentLoaded', () => {
   // Project the exact QR already rendered by the current view (including LAN overrides).
@@ -45,6 +46,26 @@ document.addEventListener('DOMContentLoaded', () => {
     return stage;
   }
 
+  let female = false;
+  let STORYBOARD = storyboardFor();
+  const voiceButton = document.getElementById('btn-voice');
+  voiceButton.addEventListener('click', () => {
+    female = !female;
+    STORYBOARD = storyboardFor(female);
+    voiceButton.textContent = female ? '旁白·女声' : '旁白·男声';
+    voiceButton.setAttribute('aria-pressed', String(female));
+    if (!started) return;
+    const ch = STORYBOARD[chapterIdx];
+    // Keep the camera, score and elapsed time stable across a narrator change.
+    if (playing && chapterElapsed < ch.voiceDuration) {
+      audio.playVoice(ch.audio);
+    } else {
+      audio.voiceAudio.pause();
+      audio.voiceAudio.src = ch.audio;
+    }
+    audio.voiceAudio.currentTime = Math.min(chapterElapsed, ch.voiceDuration);
+    graphics.lastShot = null;
+  });
   const audio = new AudioDirector();
   const graphics = new FilmGraphics(cinemaAppEl);
   const score = new Audio(originalScore);
@@ -389,12 +410,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ad-kicker').textContent = `${ch.cnNum} · ${st.fullDate} · ${st.location}`;
     document.getElementById('ad-title').textContent = st.name;
 
+    const extra = archiveDrawer.querySelector('.ad-extra');
+    extra.open = false;
+    extra.hidden = ch.stationIdx >= 5;
     const total = vs.redForce + vs.blueForce;
     const redPct = Math.max(8, Math.min(55, (vs.redForce / total) * 100));
     document.getElementById('ad-bar-red').style.width = `${redPct.toFixed(1)}%`;
     document.getElementById('ad-bar-blue').style.width = `${(100 - redPct).toFixed(1)}%`;
-    document.getElementById('ad-red-num').textContent = `红军：${vs.redText}`;
-    document.getElementById('ad-blue-num').textContent = `敌军：${vs.blueText}`;
+    document.getElementById('ad-red-num').textContent = `红军　${vs.redText}`;
+    document.getElementById('ad-blue-num').textContent = `对方　${vs.blueText}`;
     document.getElementById('ad-ratio').textContent = `兵力对比 ${vs.ratio}`;
 
     document.getElementById('ad-equip-red').textContent = vs.redEquip;
@@ -403,8 +427,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ad-supply-blue').textContent = vs.blueSupply;
 
     document.getElementById('ad-summary').textContent = st.summary;
-    document.getElementById('ad-diary').textContent = st.diary;
-    document.getElementById('ad-diary-src').textContent = st.diarySource;
+    document.getElementById('ad-diary').textContent = st.diary.replace(/[“”]/g,'');
+    document.getElementById('ad-diary-src').textContent = '情境描写，供参观时想象当时的场景。';
 
     dualChart.setStation(ch.stationIdx, true);
   }
@@ -422,7 +446,8 @@ document.addEventListener('DOMContentLoaded', () => {
       theaters.showYuduDeparture();
     } else if (ch.theater === 'xiangjiang') {
       theaters.showXiangjiangIsotype();
-      const attrP = (elapsedSec - ch.attritionStart) / (ch.attritionEnd - ch.attritionStart);
+      const start = ch.subtitles[4].t0;
+      const attrP = (elapsedSec - start) / (ch.voiceDuration - start);
       theaters.updateXiangjiangAttrition(attrP);
     } else if (ch.theater === 'chishui') {
       theaters.showChishuiSchematic();
@@ -431,7 +456,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const paintT0 = ch.segments.find((s) => s.mode === 'painting')?.t0 ?? 5.0;
       if (elapsedSec >= paintT0) {
         theaters.showLudingBlueprint();
-        const assP = (elapsedSec - ch.assaultStart) / (ch.assaultEnd - ch.assaultStart);
+        const start = ch.subtitles[4].t0;
+        const assP = (elapsedSec - start) / (ch.subtitles[6].t0 - start);
         theaters.updateLudingAssault(assP);
       } else {
         theaters.hide();
@@ -462,15 +488,15 @@ document.addEventListener('DOMContentLoaded', () => {
     chapterElapsed = startOffsetSec;
     inFreeTerrain = false;
     activeSegIdx = -1;
-    btnFreeTerrain.textContent = '切换至 3D 真实 DEM 中国山河全景（自由旋转）';
+    btnFreeTerrain.textContent = '自由旋转查看三维地形';
 
     document.body.classList.add('playing-film');
     lbChapterIndicator.innerHTML = `<span>${ch.cnNum}</span>${ch.title} · ${ch.dateCn}`;
     chButtons.forEach((b, i) => b.classList.toggle('active', i === chapterIdx));
 
     ftcTitle.textContent=ch.title.split(' · ')[0];
-    ftcDate.textContent='第'+ch.cnNum+'幕　 ───　 '+ch.dateCn;
-    filmTitleCard.animate([{opacity:0,translate:'-16px 0'},{opacity:1,translate:'0 0'}],{duration:1050,easing:'ease-out'});
+    ftcDate.textContent='第'+ch.cnNum+'幕　·　'+ch.dateCn;
+    if (startOffsetSec <= ch.titleShow[1]) filmTitleCard.animate([{opacity:0,translate:'-16px 0'},{opacity:1,translate:'0 0'}],{duration:1050,easing:'ease-out'});
     ftcCaption.textContent = ch.caption;
 
     updateArchiveDrawer(ch);

@@ -1,12 +1,13 @@
 // Time codes follow exactSubtitles.json. Render every cue from absolute time so a
 // jump in the middle of a shot produces the same frame as uninterrupted playback.
-const cues = [
-  [[5.4,8.8,'出发时的中央红军','86,000','余人'], [14.6,18.7,'长征行程','25,000','里']],
-  [[7.55,10.56,'湘江两岸　·　兵力对比','1 : 3.5',''],[15.9,24.7,'中央红军人数变化','loss','']],
-  [[6,13.6,'赤水河谷','crossings',''],[16.8,21.9,'1935.05　·　皎平渡','巧渡金沙江','']],
-  [[5.35,9.95,'一昼夜急行','240','里'],[10.7,13.72,'大渡河上','13','根铁索'],[15.15,20.6,'红四团','22','名突击勇士']],
-  [[3.05,6.68,'夹金山垭口　·　海拔','4,114','米'],[6.78,10.48,'松潘草地　·　海拔约','3,500','米'],[16.8,21.4,'他们的平均年龄','不到二十岁','']],
-  [[7,12.5,'从出发到会师','744','个昼夜'],[16.9,25.6,'1934　—　1936','finale','']]
+// Start/end refer to subtitle indices. An omitted end runs through the last phrase.
+const marks = [
+  [[4,6,'出发时的中央红军','86,000','余人']],
+  [[4,null,'从出发到渡过湘江','loss','']],
+  [[3,6,'赤水河谷','crossings',''],[6,null,'1935.05　·　皎平渡','巧渡金沙江','']],
+  [[3,4,'大渡河上','13','根铁索'],[4,5,'红四团','22','名突击队员']],
+  [[4,6,'1935.08　·　川西北','松潘草地','']],
+  [[2,3,'1936.10　·　三大主力会师','会宁 · 将台堡',''],[7,null,'1934　—　1936','finale','']]
 ];
 const unit = n => Math.min(1,Math.max(0,n));
 const fract = x => x-Math.floor(x);
@@ -38,7 +39,12 @@ export class FilmGraphics {
       const [a,b,r0,r1,d,h]=shot.flight;
       stage.followRoute(a+(b-a)*u,r0+(r1-r0)*u,d*(1.1-.2*u),h*(1.13-.22*u),true);
     }
-    const cue=cues[seg].find(([start,end])=>t>=start&&t<=end);
+    if (this.chapter!==ch) {
+      this.chapter=ch;
+      this.marks=marks[seg].map(([a,b,...details])=>
+        [ch.subtitles[a].t0,details[1]==='finale' ? ch.duration : b==null ? ch.voiceDuration : ch.subtitles[b].t0,...details]);
+    }
+    const cue=this.marks.find(([start,end])=>t>=start&&t<=end);
     if(cue!==this.cue) {
       this.cue=cue;
       this.label.hidden=!cue;
@@ -53,16 +59,16 @@ export class FilmGraphics {
       }
     }
     if(cue) {
-      this.label.style.opacity=unit(Math.min(t-cue[0],cue[1]-t)*2.55);
+      this.label.style.opacity=unit(Math.min(t-cue[0],cue[1]-t)*(cue[3]==='finale'?1.25:2.55));
       this.label.style.translate='0 '+(18*(1-unit((t-cue[0])/.8))**3)+'px';
       if(cue[3]==='loss'){
-        const remain=86-Math.round(56*unit((t-16.1)/4.54));
+        const remain=86-Math.round(56*unit((t-cue[0])/(.76*(cue[1]-cue[0]))));
         if(this.remain!==remain) {
           for(let i=0;i<86;i++) this.grid.children[i].classList.toggle('lost',i>=remain);
           this.remain=remain;
         }
       } else if(cue[3]==='crossings'){
-        const n=Math.floor(unit((t-6)/7.6)*4);
+        const n=Math.floor(unit((t-cue[0])/(cue[1]-cue[0]))*4);
         this.value.textContent=['一渡赤水','二渡赤水','三渡赤水','四渡赤水'][Math.min(3,n)];
       }
     }
