@@ -29,12 +29,18 @@ import subprocess
 import tempfile
 
 PUNCT_RE = re.compile(r"[\s，。、；：！？,.!?;:'\"“”‘’（）()《》〈〉—…·]")
+# 只改 TTS 的读音，不改字幕文字。Edge TTS 会把“一块接一块地”的“地”读成 dì。
+SPOKEN_FIXES = {
+    "一块接一块地铺上木板": "一块接一块的铺上木板",
+}
+# 字级对齐时把“地/的”视为同一字，避免读音替换造成时间轴错位。
+ALIGN_TABLE = str.maketrans({"地": "的"})
 
 # 标点控制气口，分行对应单句字幕
 SCRIPT = [
     ("于都夜渡", "-9%", [
         "一九三四年十月，江西于都。",
-        "天黑了，河边的人还在忙。",
+        "那一夜，于都河两岸灯火通明。",
         "乡亲们卸下自家的门板，",
         "抬到河边，帮红军搭起浮桥。",
         "八万六千多人的队伍，",
@@ -90,7 +96,7 @@ CHAPTERS = [dict(id=f"ch{i:02d}",title=title,rate=rate,text="".join(lines),
 
 
 def normalise(text: str) -> str:
-    return PUNCT_RE.sub("", text)
+    return PUNCT_RE.sub("", text).translate(ALIGN_TABLE)
 
 
 def char_time_map(narration: str, boundaries: list[dict]) -> list[tuple[float, float]]:
@@ -131,8 +137,12 @@ async def build_chapter(chapter: dict, female: bool) -> dict:
     folder.mkdir(exist_ok=True)
     out_mp3 = folder / f"{chapter['id']}.mp3"
 
+    spoken_text = chapter["text"]
+    for source, replacement in SPOKEN_FIXES.items():
+        spoken_text = spoken_text.replace(source, replacement)
+
     communicator = edge_tts.Communicate(
-        chapter["text"],
+        spoken_text,
         voice="zh-CN-XiaoxiaoNeural" if female else "zh-CN-YunyangNeural",
         pitch="-4Hz",
         rate=chapter["rate"],
